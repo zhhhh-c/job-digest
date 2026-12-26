@@ -194,6 +194,17 @@ def test_flow(proj, cfg, page):
 
 
 @pytest.mark.ui
+def test_last_seen_date(proj, cfg, page):
+    """香港岗位好几天没再确认过：卡片上写上次查到的日期；太久了改成 🕰。"""
+    serve(page, [])
+    page.goto(page.url_file)
+    show = lambda **k: page.evaluate("r => JD.card(r, true)", dict(_w("w-1", "甲", "Graduate"), **dict(k, k="hk")))
+    assert "查到时还在招" not in show(at=days(-2)) and "的信息，先看" not in show(at=days(-2))
+    assert days(-3)[5:] + " 查到时还在招" in show(at=days(-3))
+    assert "🕰 " + days(-50)[5:] in show(at=days(-50)) and "查到时还在招" in show(at=days(-50), dl=days(5))
+
+
+@pytest.mark.ui
 def test_ask_ai_and_offline(proj, cfg, page):
     """校招表下载不了：香港岗位照样能看，并说清楚原因；「问 AI」把岗位写进问题里。"""
     serve(page, [], fail=True)

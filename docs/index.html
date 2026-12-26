@@ -220,6 +220,8 @@ function wanted(rows) {
   return out;
 }
 const isStale = r => !r.dl && r.at && dayNo(today()) - dayNo(r.at) >= STALE;
+// 有些公司的官网拦自动查岗，香港岗位隔几天没再确认过，就把上次查到的日期写出来
+const lastSeen = r => r.k === "hk" && !isStale(r) && r.at && dayNo(today()) - dayNo(r.at) >= 3;
 function rank(rows) {
   const now = today(), fixed = rows.filter(r => r.dl).sort((a, b) => a.dl < b.dl ? -1 : a.dl > b.dl ? 1 : b.sc - a.sc);
   const roll = rows.filter(r => !r.dl).map(r => ({r, st: isStale(r), n: Math.floor((S.shown[r.id] || []).filter(d => d < now).length / REPEAT)}));
@@ -368,7 +370,7 @@ function when(r) {
 function card(r, full) {
   const w = when(r), done = S.done[r.id], open = full || OPEN === r.id, wx = /mp\.weixin\.qq\.com/.test(r.u);
   const flags = (r.f || []).map(x => x === "粤语" ? '<span class="flag">⚠️ 要粤语</span>' : x === "永居" ? '<span class="flag">⚠️ 要香港永居</span>' : "粤语加分");
-  const meta = [esc(r.ci), r.ty === "实习" ? "实习" : ""].concat(flags, isStale(r) ? ["🕰 " + r.at.slice(5) + " 的信息，先看还招不招"] : []).filter(Boolean).join(" · ");
+  const meta = [esc(r.ci), r.ty === "实习" ? "实习" : ""].concat(flags, isStale(r) ? ["🕰 " + r.at.slice(5) + " 的信息，先看还招不招"] : lastSeen(r) ? [r.at.slice(5) + " 查到时还在招"] : []).filter(Boolean).join(" · ");
   let h = '<article class="card' + (done ? " done" : "") + (open ? " open" : "") + '" data-id="' + esc(r.id) + '"><div class="hd"><div class="co">' + (done ? "✓ " : "") + esc(r.co) + '</div><span class="when ' + w[0] + '">' + w[1] + '</span></div>' + title(r) + '<p class="meta">' + meta + "</p>";
   if (open && r.note) h += '<p class="meta">' + esc(r.note) + "</p>";
   if (done) return h + '<div class="act"><button data-a="undo">没投，撤销</button><button data-a="ask">准备笔试面试</button></div>' + askBox(r) + "</article>";
@@ -441,7 +443,7 @@ function draw(top) {
   $("#nav").hidden = !S.ready;
   document.querySelectorAll("nav button").forEach(b => b.dataset.tab === TAB ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   $("#app").innerHTML = !S.ready ? vSetup() : BUSY && (TAB === "today" || TAB === "all") ? '<h1>正在找今天的岗位</h1><p>第一次要下载约 2MB 的校招表，一般几秒钟。</p>' : ({today: vToday, all: vAll, done: vDone, set: vSet})[TAB]();
-  $("#foot").innerHTML = "<p>香港岗位更新到 " + esc(D.hk_date) + (INFO.upd ? "，内地校招表更新到 " + INFO.upd : "") + '。内地岗位来自 <a href="https://github.com/HU-eun/campus-recruitment" target="_blank" rel="noopener">campus-recruitment</a>，由你的浏览器直接读取。所有信息以公司官网为准，这里不替你投递。</p>';
+  $("#foot").innerHTML = "<p>香港岗位更新到 " + esc(D.hk_date) + "（有的公司官网查不了，岗位上会写上次查到的日期）" + (INFO.upd ? "，内地校招表更新到 " + INFO.upd : "") + '。内地岗位来自 <a href="https://github.com/HU-eun/campus-recruitment" target="_blank" rel="noopener">campus-recruitment</a>，由你的浏览器直接读取。所有信息以公司官网为准，这里不替你投递。</p>';
   if (top) scrollTo(0, 0);
 }
 async function refresh(top) {
@@ -495,7 +497,7 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && S.ready && !BUSY && S.today && S.today.day !== today()) { FULL = null; refresh(true); } });   // 隔天再切回来：换成新一天的
-window.JD = {convert, wanted, autoTags, kw, S, ics, jobEvent, dailyEvent};      // 给测试用
+window.JD = {card, convert, wanted, autoTags, kw, S, ics, jobEvent, dailyEvent};      // 给测试用
 S.ready ? refresh() : draw();
 </script>
 </body>
