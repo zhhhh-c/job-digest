@@ -24,11 +24,14 @@ import os
 import re
 import sys
 import json
+import time
 import hashlib
 import argparse
 import datetime
 import urllib.parse
+import urllib.error
 import urllib.request
+import threading
 import concurrent.futures as cf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -54,11 +57,102 @@ def opts(cfg):
     return o
 
 
+class Blocked(Exception):
+    """官网的防护把自动程序拦下来了。不绕过去：这家今天就不查了，沿用上次的岗位，连着几天这样就提醒用户自己点开看。"""
+
+    def __init__(self, why="官网拦了自动程序"):
+        super().__init__(why)
+        self.jobs = []                    # 查到一半才被拦：前面几页已经拿到的（最新的岗位在第一页）
+
+
+# 拦截页里的固定字样：Cloudflare 的安全检查、阿里云防火墙（Moka 用的）
+WALL = re.compile(r"_cf_chl_opt|Just a moment|Security Check|访问被阻断|安全威胁", re.I)
+
+
 def http_json(url, body=None, timeout=40):
     data = json.dumps(body).encode("utf-8") if body is not None else None
     req = urllib.request.Request(url, data=data, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        try:
+            page = e.read(20000).decode("utf-8", "ignore")
+        except Exception:
+            page = ""
+        if e.code == 429 or WALL.search(page):
+            raise Blocked() from None
+        if re.search(r"Outage|Maintenance", page, re.I):
+            raise RuntimeError("官网自己在维护") from None
+        raise
+
+
+def short_err(e):
+    """报错 → 一句人话（写进日志和简报的）。Playwright 的报错有好几行，只留第一行。"""
+    t = (str(e).strip().splitlines() or [type(e).__name__])[0]
+    if "getaddrinfo" in t or "ERR_INTERNET" in t or "ERR_NAME" in t:
+        return "连不上网"
+    if "Timeout" in t or "timed out" in t:
+        return "网页打不开（超时）"
+    return t[:60]
+
+
+# ───────────────────────── 哪几家连着没查到 ─────────────────────────
+
+STATUS = "data/watch_status.json"
+_SLOCK = threading.Lock()
+
+
+def home_url(c):
+    """这家公司校招列表的网址，查不到的时候给用户自己点开。watchlist 里写了 home 就用 home。"""
+    if c.get("home"):
+        return c["home"]
+    host, sysname = c.get("host", ""), c.get("system")
+    if sysname == "workday":
+        return "https://%s/%s" % (host, c["site"])
+    if sysname == "oracle":
+        return "https://%s/hcmUI/CandidateExperience/en/sites/%s/jobs" % (host, c["site"])
+    if sysname == "moka":
+        return "https://app.mokahr.com/campus-recruitment/%s/%s#/jobs" % (c["org"], c["site"])
+    if sysname == "pageup":
+        return "https://%s/%s/%s/%s" % (host or "careers.pageuppeople.com", c["site"], c.get("channel", "cw"), c.get("lang", "en"))
+    if sysname == "hotjob":
+        return "https://%s/%s/pb/school.html" % (host or "wecruit.hotjob.cn", c["suite"])
+    if sysname == "citics":
+        return "https://careers.citics.com"
+    return "https://%s%s" % (host, c.get("path", "")) if host else ""
+
+
+def record_status(companies, failed, today=None):
+    """companies = 这次查了的公司；failed = {名字: 原因}。记下每家从哪天起连着没查到；查到了就清掉。"""
+    today = today or datetime.date.today().isoformat()
+    with _SLOCK:
+        p = jdlib.resolve(STATUS)
+        st = jdlib.load_json(p, {})
+        for c in companies:
+            n = c["name"]
+            if failed.get(n) == "连不上网":         # 自己断网，不怪对方
+                continue
+            if n in failed:
+                st[n] = {"since": (st.get(n) or {}).get("since") or today, "last": today, "why": failed[n], "url": home_url(c)}
+            else:
+                st.pop(n, None)
+        jdlib.save_json(p, st)
+
+
+def unreachable(days=2, today=None):
+    """连着 days 天以上没查到的公司（偶尔一天没查到不算，第二天多半就好了）。"""
+    today = today or datetime.date.today()
+    out = []
+    for n, x in jdlib.load_json(jdlib.resolve(STATUS), {}).items():
+        try:
+            since, last = datetime.date.fromisoformat(x["since"]), datetime.date.fromisoformat(x["last"])
+        except (KeyError, ValueError):
+            continue
+        # last 太久远 = 这家早就从关注名单里删了，或者好久没跑过查岗
+        if (last - since).days >= days and (today - last).days <= 7:
+            out.append(dict(x, name=n))
+    return sorted(out, key=lambda x: x["since"])
 
 
 def is_hk(*locs):
@@ -75,45 +169,93 @@ def job_type(title):
 
 # ───────────────────────── 三种招聘系统 ─────────────────────────
 
-def workday(c, keywords, want=is_hk):
-    base = "https://%s/wday/cxs/%s/%s" % (c["host"], c["tenant"], c["site"])
+WD_GATE = threading.Semaphore(2)          # 同时最多查两家 Workday，每次请求之间歇一下：别把人家招聘站当接口猛刷
+WD_PAUSE = 0.8
+WD_MAX = 300
 
-    def search(kw):
+
+def _wd_facet(facets, want):
+    """Workday 搜索结果自带「按地点筛」的选项：挑出想要的地点 → (参数名, [id])。
+    国家 / 地区那一栏优先；有地点栏但没有想要的地点 → ("", [])，说明这家现在没有这里的岗位；连地点栏都没有 → None。"""
+    hit, has_loc = {}, False
+
+    def walk(items, param):
+        nonlocal has_loc
+        for f in items or []:
+            p = f.get("facetParameter") or param or ""
+            if "values" in f:
+                walk(f["values"], p)
+            elif re.search(r"location|country|region", p, re.I):
+                has_loc = True
+                if f.get("id") and want(f.get("descriptor") or ""):
+                    hit.setdefault(p, []).append(f["id"])
+    walk(facets, "")
+    if not hit:
+        return ("", []) if has_loc else None
+    best = min(hit, key=lambda p: (0 if re.search("country", p, re.I) else 1 if p.lower() == "locations" else 2, p))
+    return best, hit[best]
+
+
+def workday(c, keywords, want=is_hk):
+    """先要一页看有哪些地点，再只取想要的地点的全部岗位（一家 2~5 个请求）。
+    以前是 7 个关键词各翻几页、多地点的再逐个开详情，一家几十个请求，2026-11 起经常被拦。"""
+    base = "https://%s/wday/cxs/%s/%s" % (c["host"], c["tenant"], c["site"])
+    calls = [0]
+
+    def page(text="", offset=0, facets=None):
+        if calls[0]:
+            time.sleep(WD_PAUSE)
+        calls[0] += 1
+        return http_json(base + "/jobs", {"limit": 20, "offset": offset, "searchText": text, "appliedFacets": facets or {}})
+
+    def pages(text):
         got = []
         for offset in range(0, 100, 20):
-            d = http_json(base + "/jobs", {"limit": 20, "offset": offset, "searchText": kw, "appliedFacets": {}})
-            posts = d.get("jobPostings") or []
+            posts = page(text, offset).get("jobPostings") or []
             got += posts
             if len(posts) < 20:
                 break
         return got
 
-    found = {}
-    # 几个关键词一起查（一个接一个的话，大公司要 40~50 秒）
-    with cf.ThreadPoolExecutor(4) as ex:
-        for posts in ex.map(search, keywords):
-            for p in posts:
-                if p.get("externalPath"):                # 列表里偶尔夹着没有详情页的条目（友邦就有）
-                    found.setdefault(p["externalPath"], p)
-    cand = [(path, p) for path, p in found.items() if job_type(p.get("title") or "")]
-
-    def locs_of(item):
-        path, p = item
-        loc = p.get("locationsText") or ""
-        if re.match(r"\d+ Locations?$", loc):            # 多地点：要再查一次详情才知道有没有香港
-            info = http_json(base + path).get("jobPostingInfo") or {}
-            return [info.get("location")] + list(info.get("additionalLocations") or [])
-        return [loc]
-
-    with cf.ThreadPoolExecutor(4) as ex:
-        all_locs = list(ex.map(locs_of, cand))
-    out = []
-    for (path, p), locs in zip(cand, all_locs):
-        if not want(*locs):
-            continue
-        title = p.get("title") or ""
-        out.append({"key": path, "title": title, "type": job_type(title), "posted": p.get("postedOn") or "", "locs": locs,
-                    "url": "https://%s/%s%s" % (c["host"], c["site"], path)})
+    found, sure, wall = {}, False, None       # sure：已经按地点筛过，不用再核对地点
+    with WD_GATE:
+        f = _wd_facet(page().get("facets"), want)
+        if f == ("", []):
+            return []
+        if f:
+            posts, sure = [], True
+            try:
+                for offset in range(0, WD_MAX, 20):
+                    got = page("", offset, {f[0]: f[1]}).get("jobPostings") or []
+                    posts += got
+                    if len(got) < 20:
+                        break
+            except Blocked as e:
+                wall = e
+        else:                                 # 这家没有按地点筛：退回按关键词搜
+            posts = [p for kw in keywords for p in pages(kw)]
+        for p in posts:
+            if p.get("externalPath"):         # 列表里偶尔夹着没有详情页的条目（友邦就有）
+                found.setdefault(p["externalPath"], p)
+        out = []
+        for path, p in found.items():
+            title = p.get("title") or ""
+            typ = job_type(title)
+            if not typ:
+                continue
+            loc = p.get("locationsText") or ""
+            locs = [loc]
+            if not sure and re.match(r"\d+ Locations?$", loc):      # 多地点：再查一次详情才知道有没有想要的
+                time.sleep(WD_PAUSE)
+                info = http_json(base + path).get("jobPostingInfo") or {}
+                locs = [info.get("location")] + list(info.get("additionalLocations") or [])
+            if not sure and not want(*locs):
+                continue
+            out.append({"key": path, "title": title, "type": typ, "posted": p.get("postedOn") or "", "locs": locs,
+                        "url": "https://%s/%s%s" % (c["host"], c["site"], path)})
+    if wall:
+        wall.jobs = out
+        raise wall
     return out
 
 
@@ -337,7 +479,7 @@ def run(cfg, only=None, dry=False):
             raise RuntimeError("不认识的招聘系统 %r" % c.get("system"))
         return fn(c, o["keywords"], want=is_hk)
 
-    rows, fails, failed, skipped = [], [], set(), set()
+    rows, fails, failed, skipped = [], [], {}, set()
     with cf.ThreadPoolExecutor(8) as ex:
         futs = {ex.submit(one, c): c for c in companies}
         for f in cf.as_completed(futs):
@@ -345,12 +487,12 @@ def run(cfg, only=None, dry=False):
             try:
                 jobs = f.result()
             except Exception as e:
-                failed.add(c["name"])
+                failed[c["name"]] = short_err(e)
                 if isinstance(e, Skip):
                     skipped.add(c["name"])
                 else:
-                    fails.append("%s（%s）" % (c["name"], str(e)[:60]))
-                continue
+                    fails.append("%s（%s）" % (c["name"], short_err(e)))
+                jobs = getattr(e, "jobs", [])          # 查到一半被拦的：拿到的先用上，剩下的沿用上次
             if jobs and any(j.get("jd") for j in jobs):
                 import jd_flags                        # 列表里自带 JD 的（Moka）：顺手认粤语 / 永居，省得再去读
                 jd_flags.remember({"w-" + hashlib.sha1((c["name"] + "|" + str(j["key"])).encode("utf-8")).hexdigest()[:10]:
@@ -367,7 +509,8 @@ def run(cfg, only=None, dry=False):
                      "reasons": "自动查岗（%s）；发布 %s" % (c["system"], j.get("posted") or "?"), "watch": c["name"]}
                 r["tags"] = pool.auto_tags(r, presets)
                 rows.append(r)
-    kept = kept_rows(old.values(), all_names, {c["name"] for c in companies}, failed)
+    got = {r["id"] for r in rows}
+    kept = [r for r in kept_rows(old.values(), all_names, {c["name"] for c in companies}, failed) if r["id"] not in got]
     rows.sort(key=lambda r: (r["company"], r["title"]))
     new = [r for r in rows if old and r["id"] not in old]
     rows += kept
@@ -376,6 +519,7 @@ def run(cfg, only=None, dry=False):
             print("  %s %-4s %-24s %s" % ("🆕" if r in new else "  ", r["type"], r["company"][:24], r["title"][:70]))
     else:
         pool.write_pool(out_path, rows)
+        record_status([c for c in companies if c["name"] not in skipped], failed)
     n = len(companies) - len(skipped)
     msg = "香港关注公司 %d/%d 家查到 %d 个香港校招/实习岗（新 %d）" % (
         n - len(fails), n, len(rows) - len(kept), len(new))

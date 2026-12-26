@@ -16,6 +16,9 @@
  "daily_quota_hk": 5,
  "urgent_days": 3,
  "lookahead_days": 14,
+ "repeat_days": 3,
+ "stale_days": 45,
+ "_repeat说明": "没有截止日的岗位：连着推了 repeat_days 天你没动，就换别的上来（0 = 不换）；信息超过 stale_days 天没更新的标 🕰 并往后排",
  "_quota说明": "两边各推几家（面板里点 − / ＋ 改的会存进 state.json，优先于这里）；urgent_days 天内截止算火烧眉毛；lookahead_days 天内截止的排在「招满即止」的前面（太短的话，月底截止的岗位要拖到最后一周才推）",
 
  "allowed_cities": ["香港", "深圳", "广州", "上海"],

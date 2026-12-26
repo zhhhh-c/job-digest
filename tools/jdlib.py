@@ -37,7 +37,8 @@ TG_LIMIT = 3900
 # 程序会写的键都在 state.json；pool.load_config() 读的时候合并进 cfg
 STATE_DEFAULTS = {"applied_ids": [], "dead_ids": [], "later": {}, "blocked": {},
                   "blocked_companies": [], "cover_letters": {}, "quota": {},
-                  "links": {}}                  # 面板里补的申请链接 {岗位 id: 网址}，盖过池子里的
+                  "links": {},                  # 面板里补的申请链接 {岗位 id: 网址}，盖过池子里的
+                  "shown": {}}                  # {岗位 id: [哪几天推过]}：连着推了几天没动的，换别的上来
 
 
 def log(msg):
@@ -58,11 +59,22 @@ def load_json(path, default):
         return default
 
 
+def replace_file(tmp, path, tries=10):
+    """os.replace，但目标文件正被别的进程读着时（Windows 会报「拒绝访问」）等一下再试。"""
+    for i in range(tries):
+        try:
+            return os.replace(tmp, path)
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            time.sleep(0.2)
+
+
 def save_json(path, data):
     tmp = path + ".tmp"
     with io.open(tmp, "w", encoding="utf-8") as f:
         f.write(json.dumps(data, ensure_ascii=False, indent=1))
-    os.replace(tmp, path)
+    replace_file(tmp, path)
 
 
 def resolve(p):

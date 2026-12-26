@@ -227,7 +227,10 @@ def moka(c, keywords, want=_any):
             raise watch_hk.Skip("Playwright 的浏览器没装（python -m playwright install chromium）")
         try:
             pg = b.new_page(locale="en-US")
-            pg.goto(base + "#/jobs", timeout=60000)
+            resp = pg.goto(base + "#/jobs", timeout=30000, wait_until="domcontentloaded")
+            # 2026-12 起 Moka 的防火墙常把自动程序拦下来（405 + 「您的访问被阻断」）：不绕，这家今天就算了
+            if (resp and resp.status in (403, 405, 429)) or watch_hk.WALL.search(pg.inner_text("body")[:2000]):
+                raise watch_hk.Blocked()
             pg.wait_for_selector('a[href*="#/job/"]', timeout=45000)
             for page in range(1, 40):
                 items = _moka_settle(pg, seen)
@@ -289,7 +292,7 @@ def run(cfg, only=None, dry=False):
         return fn(c, [], want=lambda *locs: where(locs)[0] is not None)
 
     rows = {"cn": [], "hk": []}
-    fails, failed, skipped = [], set(), set()
+    fails, failed, skipped = [], {}, set()
     with cf.ThreadPoolExecutor(6) as ex:
         futs = {ex.submit(one, c): c for c in companies}
         for f in cf.as_completed(futs):
@@ -297,11 +300,11 @@ def run(cfg, only=None, dry=False):
             try:
                 jobs = f.result()
             except Exception as e:
-                failed.add(c["name"])
+                failed[c["name"]] = watch_hk.short_err(e)
                 if isinstance(e, watch_hk.Skip):
                     skipped.add(c["name"])
                 else:
-                    fails.append("%s（%s）" % (c["name"], str(e)[:60]))
+                    fails.append("%s（%s）" % (c["name"], watch_hk.short_err(e)))
                 continue
             if any(j.get("jd") for j in jobs):
                 import jd_flags                        # 列表里自带 JD 的（Moka）：顺手认粤语 / 永居，省得再去读
@@ -334,6 +337,7 @@ def run(cfg, only=None, dry=False):
         queried = {c["name"] for c in companies}
         for k, p in (("cn", out_cn), ("hk", out_hk)):
             pool.write_pool(p, rows[k] + watch_hk.kept_rows(old_by[k], all_names, queried, failed))
+        watch_hk.record_status([c for c in companies if c["name"] not in skipped], failed)
     n = len(companies) - len(skipped)
     msg = "大陆关注公司 %d/%d 家查到 %d 个校招岗（大陆 %d · 香港 %d，新 %d）" % (
         n - len(fails), n, len(allrows), len(rows["cn"]), len(rows["hk"]), len(new))

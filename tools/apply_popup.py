@@ -33,6 +33,7 @@ import profile_card  # noqa: E402
 import import_list  # noqa: E402
 import jd_flags  # noqa: E402
 import panel_settings  # noqa: E402
+import watch_hk  # noqa: E402
 
 HISTORY = jdlib.HISTORY
 TODAY = os.path.join(jdlib.ROOT, "popup_today.json")
@@ -69,6 +70,7 @@ def job_of(r, key, repl_for=None):
             "deadline": r["_d"].isoformat() if r["_d"] is not None else "",
             "url": r.get("apply_url") or "",
             "later": int(r.get("_later") or 0),
+            "old": r["_stale"].strftime("%m-%d") if r.get("_stale") else "",
             "repl_for": repl_for}
 
 
@@ -414,6 +416,7 @@ def state():
     return {"date": t["date"], "jobs": jobs, "stats": st, "remain": remain, "reasons": REASONS,
             "me": me_state(), "import_prompt": profile_card.import_prompt(),
             "jobs_prompt": import_list.import_prompt(), "nolink": len(nolink),
+            "lost": watch_hk.unreachable(),
             "quota": {k: int(cfg.get("daily_quota_" + k, 5)) for k in ("hk", "cn")},
             "bar": {"style": WIN.style, "pinned": WIN.pinned or WIN.copy_pin, "styles": STYLE_NAMES}}
 
@@ -709,7 +712,13 @@ def handle_post(path, d):
         return dict(state(), saved=len(pairs))
     elif path == "/api/settings/save":
         with LOCK:
-            return {"settings": panel_settings.save(d)}
+            v = panel_settings.save(d)
+        AUTO["on"] = v["autostart"]
+        try:
+            ICON and ICON.update_menu()
+        except Exception:
+            pass
+        return {"settings": v}
     elif path == "/api/settings/test":
         return {"results": panel_settings.test([c for c in d.get("channels") or []], pool.load_config())}
     elif path == "/api/pickfile":
@@ -748,6 +757,8 @@ def handle_post(path, d):
             WIN.hide_panel()
         elif op == "show":
             WIN.nudge()
+        elif op == "open":
+            WIN.show_panel(True)
         elif op == "toggle":
             WIN.toggle()
         elif op == "pin":
@@ -1108,9 +1119,23 @@ def quit_all():
     os._exit(0)
 
 
+AUTO = {}                  # 托盘菜单里「开机自动启动」的勾；真正的开关是任务计划里那个任务启没启用
+
+
+def toggle_autostart():
+    import register_task
+    try:
+        AUTO["on"] = register_task.set_autostart(not register_task.autostart_state())
+        WIN.js(WIN.panel_win, "window.setStale && setStale()")       # 设置页下次打开重新读，别拿旧的勾盖回去
+    except Exception as e:
+        jdlib.log("改开机自启动出错：%s" % e)
+
+
 def tray():
     global ICON
     import pystray
+    import register_task
+    AUTO["on"] = register_task.autostart_state()
     from PIL import Image, ImageDraw
     img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     dr = ImageDraw.Draw(img)
@@ -1126,6 +1151,7 @@ def tray():
         pystray.MenuItem("打开面板", lambda: WIN.show_panel(True), default=True),
         pystray.MenuItem("状态栏样式", pystray.Menu(*[style_item(k) for k in STYLES])),
         pystray.MenuItem("状态栏和面板放回默认位置", lambda: WIN.reset_bar()),
+        pystray.MenuItem("开机自动启动", toggle_autostart, checked=lambda item: bool(AUTO.get("on"))),
         pystray.MenuItem("退出", lambda: quit_all())))
     ICON.run_detached()
 
@@ -1136,19 +1162,23 @@ def all_done():
 
 
 def main():
-    nudge = "--nudge" in sys.argv
+    nudge, show = "--nudge" in sys.argv, "--show" in sys.argv        # --show：双击「打开面板.bat」来的，面板直接弹出来
     mutex = ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\JobDigestPanel")
     if ctypes.windll.kernel32.GetLastError() == 183:                 # 已经有一个在跑
-        if nudge and not all_done():
+        if show or (nudge and not all_done()):
             p = jdlib.load_json(PORT_FILE, {})
             try:
                 req = urllib.request.Request("http://127.0.0.1:%d/api/dock" % p["port"],
-                                             data=b'{"op":"show"}', headers={"X-T": p["token"]})
+                                             data=b'{"op":"open"}' if show else b'{"op":"show"}', headers={"X-T": p["token"]})
                 urllib.request.urlopen(req, timeout=5).read()
             except Exception as e:
                 jdlib.log("面板提醒失败：%s" % e)
         return 0
     _ = mutex
+    if nudge:
+        import register_task
+        if register_task.autostart_state() is False:         # 关了开机自启动 = 别自己冒出来：面板没开着就不提醒
+            return 0
 
     # WebView2 默认会把「被挡住 / 藏起来」的窗口降频、暂停渲染，面板一弹出来要先补画一帧，看着就卡一下。
     # 面板本来就常驻，关掉这个省电策略（环境变量会盖过 pywebview 自己传的参数，所以它那条也一起带上）
@@ -1178,6 +1208,8 @@ def main():
     WIN.panel_win.events.closing += on_close
     if nudge and not all_done():
         WIN.want_nudge = 15
+    if show:
+        WIN.want_nudge = 60
 
     def started():
         tray()

@@ -82,6 +82,15 @@ def refresh(cfg, force=False):
             pass
 
 
+_SAID = {}                  # 面板每 10 分钟来一次：同一句话（比如「Outlook 没开」）别反复写进日志
+
+
+def _say(key, msg):
+    if _SAID.get(key) != msg:
+        _SAID[key] = msg
+        jdlib.log("  ↻ " + msg)
+
+
 def _refresh(cfg, force=False):
     src = cfg.get("sources") or {}
     hours = float(src.get("refresh_hours", 20))
@@ -95,7 +104,7 @@ def _refresh(cfg, force=False):
             continue
         try:
             msg, problems = mod.run(cfg)          # problems = 部分失败（比如某家公司没查到）
-            jdlib.log("  ↻ " + msg)
+            _say(key, msg)
             for p in problems:
                 jdlib.log("    ✗ " + p)
             notes.append(msg)

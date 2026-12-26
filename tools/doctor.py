@@ -13,7 +13,6 @@ import os
 import sys
 import time
 import datetime
-import subprocess
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -82,10 +81,15 @@ def main():
         say(None, "上次推送", "还没推过", "python tools/push.py 发一次真的")
 
     if os.name == "nt":
-        for name in ("JobDigest-Push", "JobDigest-Panel", "JobDigest-Nudge"):
-            r = subprocess.run(["schtasks", "/Query", "/TN", name], capture_output=True)
-            say(r.returncode == 0, "定时任务 " + name, "在" if r.returncode == 0 else "没有",
-                "python tools/register_task.py")
+        import register_task
+        for name, what in (("JobDigest-Push", "每天推简报"), (register_task.PANEL_TASK, "开机自动打开状态栏"),
+                           ("JobDigest-Nudge", "定时把面板弹出来提醒")):
+            st = register_task._query(name)
+            if name == register_task.PANEL_TASK and st == "off":
+                say(True, "定时任务 " + name, "关着（%s，你在设置里关的）" % what)
+            else:
+                say(st == "on", "定时任务 " + name, {"on": "在（%s）" % what, "off": "被停用了", "missing": "没有"}[st],
+                    "python tools/register_task.py" if st == "missing" else "任务计划程序里右键它 → 启用")
 
     import refresh
     src = cfg.get("sources") or {}
@@ -98,7 +102,22 @@ def main():
             say(None, label, "还没刷新过", "python tools/refresh.py --force")
             continue
         h = (time.time() - os.path.getmtime(p)) / 3600
+        if key == "mail_import" and h >= 48:
+            say(None, label, "%d 天没导入了（Outlook 没开着）" % (h // 24),
+                "打开经典版 Outlook、登着学校邮箱，面板 10 分钟内会自动导；不用这个功能就在面板「设置」里关掉")
+            continue
+        old = (datetime.date.today() - pool._file_date(p)).days
+        if key == "cn_import" and h < 48 and old >= 30:       # 下载是正常的，可下到的一直是同一份
+            say(None, label, "每天都在下载，但上游 %d 天没更新了（停在 %s）" % (old, pool._file_date(p).isoformat()),
+                "岗位库是别人维护的，催不了；它的岗位会标 🕰 往后排，大陆岗主要靠「关注公司」和自己导入")
+            continue
         say(h < 48, label, "%.0f 小时前刷新" % h, "python tools/refresh.py --force；还不行就看 push.log 里的报错")
+
+    import watch_hk
+    lost = watch_hk.unreachable()
+    if lost:
+        say(None, "关注公司", "%d 家连着几天没查到：%s" % (len(lost), "、".join("%s（%s）" % (x["name"], x["why"]) for x in lost)),
+            "对方拦了自动程序或在维护，这边修不了；面板最下面有它们的官网链接，自己点开看")
 
     wl = jdlib.load_json(jdlib.resolve("watchlist_cn.json"), {}).get("companies") or []
     if any(c.get("system") == "moka" for c in wl):

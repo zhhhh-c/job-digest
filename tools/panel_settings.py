@@ -3,7 +3,7 @@
 job-digest · 面板「设置」页的后端
 
 把小白最容易写错的几样从 config.json / secrets.json 里拎出来做成勾选框：
-方向、大陆城市、推送渠道（含密钥和「发一条测试」）、学校邮件导入、要不要推实习。
+方向、大陆城市、推送渠道（含密钥和「发一条测试」）、学校邮件导入、要不要推实习、开机自动打开状态栏。
 
 - 改 config.json 前先备份成 config.json.bak；没在设置页里出现的键原样保留（包括你手写的自定义方向）
 - 密钥只写进 secrets.json；读出来给页面时只说「填没填」，不把值传出去
@@ -15,6 +15,7 @@ import shutil
 from collections import OrderedDict
 
 import jdlib
+import register_task
 
 CITY_CHOICES = ["香港", "深圳", "广州", "上海", "北京", "杭州", "南京", "苏州", "成都", "武汉", "西安", "天津",
                 "重庆", "厦门", "长沙", "青岛"]
@@ -89,11 +90,13 @@ def view():
         "no_intern": "实习" in (cfg.get("exclude_type_hk") or []) and "实习" in (cfg.get("exclude_type") or []),
         "skip_cantonese": bool(cfg.get("skip_need_cantonese")),
         "skip_hkpr": bool(cfg.get("skip_need_hkpr")),
+        "autostart": register_task.autostart_state(),        # 直接看任务计划，不在 config 里另存一份
     }
 
 
 def save(d):
-    """d = {directions: [名字], cities: [..], channels: [..], secrets: {键: 值（只传改了的）}, mail: {..}, no_intern}"""
+    """d = {directions: [名字], cities: [..], channels: [..], secrets: {键: 值（只传改了的）}, mail: {..}, no_intern,
+    autostart: 只在改了的时候传}"""
     path = jdlib.CFG_PATH
     cfg = _load_raw()
     shutil.copyfile(path, path + ".bak")
@@ -146,6 +149,11 @@ def save(d):
         sec = jdlib.load_json(jdlib.SECRETS_PATH, OrderedDict())
         sec.update(new)
         jdlib.save_json(jdlib.SECRETS_PATH, sec)
+    if d.get("autostart") is not None:
+        try:
+            register_task.set_autostart(bool(d["autostart"]))
+        except Exception as e:
+            raise ValueError("别的设置都存好了，只有这项不行 —— %s" % e)
     return view()
 
 

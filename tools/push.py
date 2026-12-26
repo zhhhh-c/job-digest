@@ -14,6 +14,7 @@ job-digest · 每日投递简报
 """
 import os
 import sys
+import time
 import argparse
 import datetime
 
@@ -24,6 +25,7 @@ import jdlib  # noqa: E402
 import pool  # noqa: E402
 import jd_flags  # noqa: E402
 import refresh  # noqa: E402
+import watch_hk  # noqa: E402
 from jdlib import log  # noqa: E402
 
 WD = "一二三四五六日"
@@ -57,6 +59,8 @@ def job_line(r, tag=""):
     t = (r.get("type") or "").strip()
     tag = ("· %s " % t) if t else ""
     warn = "".join("  · " + x if x == "粤语加分" else "  ⚠️" + x for x in jd_flags.labels(r.get("id")))
+    if r.get("_stale"):
+        warn += "  · 🕰 %s 的信息，先看还招不招" % r["_stale"].strftime("%m-%d")
     return "• [%s] %s %s%s\n    %s%s" % (
         left_label(r), r.get("company", "?"), tag,
         pool.short_title(r.get("title")), (r.get("city") or "")[:28], warn)
@@ -133,8 +137,18 @@ def build_message(d, cfg, now, dry, warn=None):
         L.append("")
 
     if warn:
-        L.append("⚠️ 数据源刷新失败（用的是上次的数据）：%s" % "；".join(warn[:3]))
+        L.append("⚠️ 数据源刷新失败（用的是上次的数据）：%s%s" % (
+            "；".join(warn[:3]), "……等 %d 处" % len(warn) if len(warn) > 3 else ""))
+    lost = watch_hk.unreachable()
+    if lost:
+        L.append("🔒 这 %d 家官网连着几天没查到，想投就自己点开看（链接在清单 md 和面板里）：%s" % (
+            len(lost), "、".join(x["name"] for x in lost)))
     L.append("📎 完整链接：%s" % cfg.get("out_md", ""))
+
+    for flag, key in (("🇭🇰", "hk"), ("🇨🇳", "cn")):
+        old = [r["_stale"] for r in (d.get(key) or {}).get("alive_rows") or [] if r.get("_stale")]
+        if old:
+            L.append("🕰 %s 有 %d 个岗位的信息停在 %s 或更早，已经往后排" % (flag, len(old), max(old).strftime("%m-%d")))
 
     for flag, path in (("🇭🇰", cfg.get("pool_path_hk")),
                        ("🇨🇳", cfg.get("pool_path"))):
@@ -176,6 +190,8 @@ def md_job(r, i=None):
     lab = jd_flags.labels(r.get("id"))
     if lab:
         out.insert(2, "    - JD 里写着：%s" % "、".join(lab))
+    if r.get("_stale"):
+        out.insert(2, "    - 🕰 这条是 %s 的信息，投之前先看还招不招" % r["_stale"].isoformat())
     return out
 
 
@@ -217,6 +233,15 @@ def write_md(d, cfg, now):
             L.extend(md_job(r))
         L.append("")
 
+    lost = watch_hk.unreachable()
+    if lost:
+        L.append("## 🔒 连着几天没查到的官网（%d）" % len(lost))
+        L.append("")
+        L.append("> 对方拦了自动程序或者在维护。名单里它们的岗位是之前查到的，想看最新的点开看。")
+        L.append("")
+        L += ["- %s（%s 起，%s）：%s" % (x["name"], x["since"], x["why"], x["url"]) for x in lost]
+        L.append("")
+
     st = d["stats"]
     L.append("---")
     L.append("池子 %d 条 → 可用 %d 条（丢：%s）" % (
@@ -227,9 +252,32 @@ def write_md(d, cfg, now):
     return path
 
 
+RETRY_WAITS = (60, 180, 420)            # 秒。任务计划给了 20 分钟，刷新数据最多用掉几分钟，加起来够
+
+
 def push_text(msg, cfg, dry):
+    """发出去；全部渠道都失败就等一会儿再试（刚开机没连上网是最常见的），没填 key 这种等也没用的直接报错。"""
     h = datetime.datetime.now().hour
-    return jdlib.notify(msg, cfg, silent=(h >= 19 or h < 9), dry=dry)
+    for wait in RETRY_WAITS + (None,):
+        try:
+            return jdlib.notify(msg, cfg, silent=(h >= 19 or h < 9), dry=dry)
+        except Exception as e:
+            if wait is None or "没配" in str(e) or "不认识" in str(e):
+                raise
+            log("  ↻ 没推出去，%d 分钟后再试" % (wait // 60))
+            time.sleep(wait)
+
+
+def mark_shown(d, today, shown):
+    """记下今天推了哪些；60 天前的记录清掉。"""
+    cut = (datetime.date.fromisoformat(today) - datetime.timedelta(days=60)).isoformat()
+    out = {k: [x for x in v if x >= cut] for k, v in (shown or {}).items()}
+    for key in ("hk", "cn"):
+        for r in (d.get(key) or {}).get("today") or []:
+            v = out.setdefault(str(r.get("id")), [])
+            if today not in v:
+                v.append(today)
+    return {k: v for k, v in out.items() if v}
 
 
 def main():
@@ -284,7 +332,8 @@ def main():
         return 0
 
     write_state({"last_push_local": now.strftime("%Y-%m-%d %H:%M"),
-                 "last_count": n_hk + n_cn})
+                 "last_count": n_hk + n_cn,
+                 "shown": mark_shown(d, now.date().isoformat(), jdlib.load_state()["shown"])})
     log("✓ 已推送")
     return 0
 

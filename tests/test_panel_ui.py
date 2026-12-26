@@ -73,3 +73,30 @@ def test_settings_switches_save(panel, proj):
     panel.wait_for_function("()=>document.querySelector('#toast').textContent==='已保存'")
     c = json.load(open(os.path.join(proj, "config.json"), encoding="utf-8"))
     assert c["skip_need_cantonese"] is True and "skip_need_hkpr" not in c
+
+
+def test_autostart_switch(panel, proj):
+    import register_task as R
+    panel.click("#tset")
+    panel.wait_for_selector('[data-a="sauto"]')
+    assert panel.is_checked('[data-a="sauto"]')
+    panel.click('[data-a="ssave"]')                                    # 没改它就保存：不碰任务计划
+    panel.wait_for_function("()=>document.querySelector('#toast').textContent==='已保存'")
+    assert not [c for c in R.schtasks.calls if c[0] == "/Change"]
+    panel.click('[data-a="sauto"]')
+    panel.click('[data-a="ssave"]')
+    panel.wait_for_function("()=>SETV&&SETV.autostart===false")
+    assert R.autostart_state() is False and not panel.is_checked('[data-a="sauto"]')
+    R.set_autostart(True)                                              # 在托盘菜单里又打开：设置页跟着变
+    panel.evaluate("()=>setStale()")
+    panel.wait_for_function("()=>document.querySelector('[data-a=\"sauto\"]').checked")
+
+
+def test_unreachable_sites_shown(panel):
+    import watch_hk
+    c = {"name": "甲银行", "system": "workday", "host": "x.wd3.myworkdayjobs.com", "site": "Ext"}
+    for n in (3, 2, 1):
+        watch_hk.record_status([c], {"甲银行": "官网拦了自动程序"}, days(-n))
+    panel.reload()
+    panel.wait_for_selector("#lost")
+    assert "甲银行" in panel.inner_text("#lost")

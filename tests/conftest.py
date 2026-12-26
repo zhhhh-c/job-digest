@@ -18,7 +18,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOL_MODULES = {f[:-3] for f in os.listdir(os.path.join(REPO, "tools")) if f.endswith(".py")}
 RESET = ["state.json", "secrets.json", "history.jsonl", "config.json.bak", "popup_today.json", "push.log",
          "data/jd_flags.json", "data/manual_hk.csv", "data/manual_cn.csv", "data/school_hk.csv", "data/school_cn.csv",
-         "data/hk_watch.csv", "data/cn_watch.csv", "data/cn_watch_hk.csv", "data/test_hk.csv", "data/.refreshing"]
+         "data/hk_watch.csv", "data/cn_watch.csv", "data/cn_watch_hk.csv", "data/test_hk.csv", "data/.refreshing", "data/watch_status.json"]
 
 
 @pytest.fixture(scope="session")
@@ -36,6 +36,28 @@ def proj(tmp_path_factory):
     import jdlib
     assert os.path.normcase(jdlib.ROOT) == os.path.normcase(tmp), "没从临时目录导入，测试会碰到真实配置"
     return tmp
+
+
+class FakeTasks:
+    """假的 schtasks：只记住每个任务启没启用。"""
+    def __init__(self):
+        self.on = {"JobDigest-Panel": True}
+        self.calls = []
+
+    def __call__(self, op, *a):
+        self.calls.append((op,) + a)
+        name = a[a.index("/TN") + 1]
+        if op == "/Create":
+            self.on[name] = True
+        elif name not in self.on:
+            return 1, "ERROR: 找不到"
+        elif op == "/Change":
+            self.on[name] = "/ENABLE" in a
+        elif op == "/Delete":
+            del self.on[name]
+        # 触发器里那个 <Enabled> 是干扰项：只有 Settings 里的才算数
+        return 0, "<Task><Triggers><LogonTrigger><Enabled>true</Enabled></LogonTrigger></Triggers><Settings>%s</Settings></Task>" % (
+            "" if self.on.get(name) else "<Enabled>false</Enabled>")
 
 
 @pytest.fixture
@@ -57,7 +79,14 @@ def cfg(proj, monkeypatch):
     c["directions"] = ["管培", "审计税务"]
     write_json(proj, "config.json", c)
     import jd_flags
+    import refresh
+    import register_task
     jd_flags._MEM.clear()
+    refresh._SAID.clear()
+    # 任务计划换成假的：测试绝不能动到真的开机自启动
+    fake = FakeTasks()
+    monkeypatch.setattr(register_task, "schtasks", fake)
+    monkeypatch.setattr(register_task, "current_sid", lambda: "S-1-5-21-0")
     import pool
     write_rows(proj, "data/manual_cn.csv", [])          # 大陆池至少得有个文件（空的就行）
     return pool.load_config()

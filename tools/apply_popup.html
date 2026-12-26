@@ -210,7 +210,8 @@ function ex(j){
 function row(j){
  const o=open===j.id&&j.status==='pending';
  const meta=[j.type,j.city==='香港'?'':j.city,j.later?'已推迟 '+j.later+' 次':''].filter(Boolean).join(' · ');
- const fl=(j.flags||[]).map(f=>`<span class="flag ${f==='粤语加分'?'soft':''}" title="${f==='粤语加分'?'JD 写着会粤语加分，不会也能投':'JD 里写了这条要求（从 JD 原文认出来的，投之前再看一眼）'}">${f==='粤语加分'?'':'⚠️ '}${esc(f)}</span>`).join('');
+ const fl=(j.flags||[]).map(f=>`<span class="flag ${f==='粤语加分'?'soft':''}" title="${f==='粤语加分'?'JD 写着会粤语加分，不会也能投':'JD 里写了这条要求（从 JD 原文认出来的，投之前再看一眼）'}">${f==='粤语加分'?'':'⚠️ '}${esc(f)}</span>`).join('')
+  +(j.old?`<span class="flag soft" title="这条信息是 ${esc(j.old)} 的，岗位库之后没再更新；投之前先看还招不招">🕰 ${esc(j.old)} 的信息</span>`:'');
  return `<div class="row ${j.status} ${o?'open':''}" data-id="${esc(j.id)}">
  <div class="hd" data-a="toggle"><span class="dot ${dot(j)}"></span><span class="co">${esc(j.company)}</span>${pill(j)}${j.status!=='pending'?'<button class="sm" data-a="undo">撤销</button>':''}</div>
  <div class="ti">${esc(j.title)}</div>${meta||fl?`<div class="meta">${esc(meta)}${meta&&fl?' ':''}${fl}</div>`:''}${o?ex(j):''}</div>`}
@@ -320,10 +321,11 @@ function render(){
   const rem=S.remain[k];
   return `<section class="col"><h4><span>${l}<span class="qt" title="每天推几家：调大今天就补上，调小从明天起生效">每天<button data-a="quota" data-pool="${k}" data-d="-1" aria-label="少一家">−</button><b>${S.quota[k]}</b><button data-a="quota" data-pool="${k}" data-d="1" aria-label="多一家">＋</button>家</span></span><span>可补 ${rem}</span></h4>
   <div class="box">${rows.map(row).join('')||'<div class="row nolink">今天没有</div>'}</div>
-  ${rem?`<button class="morebtn" data-a="more" data-pool="${k}">+ 再来 ${Math.min(5,rem)} 家</button>`:`<div class="empty">${k==='hk'?'香港':'大陆'}池已空，今天没法再补。要新岗得开会话重新搜。</div>`}</section>`}).join('');
+  ${rem?`<button class="morebtn" data-a="more" data-pool="${k}">+ 再来 ${Math.min(5,rem)} 家</button>`:`<div class="empty">${k==='hk'?'香港':'大陆'}池已空，今天没法再补。在「设置」里多勾几个方向 / 城市，或点「导入岗位清单」补一批。</div>`}</section>`}).join('');
  const st=S.stats;
  $('#sum').innerHTML=`<div class="sum"><div><b>${st.today}</b><span>今日已投</span></div><div><b>${st.week}</b><span>本周已投</span></div><div><b>${st.total}</b><span>累计已投</span></div><div><b>${S.remain.hk} / ${S.remain.cn}</b><span>港池 / 陆池可补</span></div></div>
- <div class="sub">今日屏蔽 ${st.blocked_today} · 稍后 ${st.later_today}　·　本周/今日只从 v2 面板上线后开始计</div>`}
+ <div class="sub">今日屏蔽 ${st.blocked_today} · 稍后 ${st.later_today}　·　本周/今日只从 v2 面板上线后开始计</div>`
+ +(S.lost&&S.lost.length?`<div class="sub" id="lost">🔒 这 ${S.lost.length} 家官网连着几天没让查到，想投就点开自己看：${S.lost.map((x,i)=>`<button class="lnk" data-a="lost" data-i="${i}" title="${esc(x.since)} 起：${esc(x.why)}">${esc(x.name)} ↗</button>`).join(' ')}</div>`:'')}
 function fref(el){const d=el.dataset;return {what:'file',part:d.part||'files',key:d.k,lang:d.lang||'zh',card:d.card!=null?+d.card:null}}
 function jimpHTML(){
  if(IMPJ.step==='paste')return `<section class="part imp"><h3>导入岗位清单<span class="r"><button class="sm" data-a="jimpcancel">取消</button></span></h3>
@@ -347,7 +349,7 @@ function lfHTML(){
  <div class="lab">「能打开」是真打开试过的；「没验证」是网站不让脚本打开（不一定坏），点网址自己看一眼更放心。</div>
  <table class="jt">${it.map((r,i)=>`<tr class="${r.pick?'':'off'}"><td><input type="checkbox" data-a="lfpick" data-i="${i}" ${r.pick?'checked':''} ${r.url?'':'disabled'}></td><td><b>${esc(r.company)}</b><br><span>${esc(r.title)}</span></td><td style="word-break:break-all">${r.url?`<button class="lnk" data-a="lfopen" data-i="${i}" title="在浏览器里打开看看">${esc(r.url.length>70?r.url.slice(0,70)+'…':r.url)}</button>${r.where?`<br><span>${esc(r.where)}</span>`:''}`:'—'}</td><td class="why" style="${r.status==='能打开'?'color:var(--ok)':''}">${esc(r.status||'')}</td></tr>`).join('')}</table></section>`}
 function setDraft(v){return {dirs:new Set(v.selected),cities:new Set(v.cities),other:'',chans:new Set(v.channels),sec:{},
- mail:v.mail.enabled,senders:v.mail.senders.join('\n'),intern:v.no_intern,yue:v.skip_cantonese,pr:v.skip_hkpr}}
+ mail:v.mail.enabled,senders:v.mail.senders.join('\n'),intern:v.no_intern,yue:v.skip_cantonese,pr:v.skip_hkpr,auto:v.autostart}}
 function renderSet(){
  const el=$('#set');
  if(!SETV){el.innerHTML='<div class="lab">读取中…</div>';api('/api/settings').then(v=>{SETV=v;SETD=setDraft(v);renderSet()}).catch(e=>toast(e.message,true));return}
@@ -372,6 +374,8 @@ function renderSet(){
  h+=`<section class="part"><h3>香港岗位的语言 / 身份要求</h3>
  <div>${opt('syue','我不会粤语：要粤语的岗位不推',D.yue)}${opt('spr','要求香港永居的岗位不推',D.pr)}</div>
  <div class="lab">每个香港岗位第一次出现时会读一遍 JD，写了要粤语、要香港永居的会在岗位旁边标 ⚠️。不勾就只标不筛。<b>没标 ≠ 不要求</b>：有的招聘网站读不到 JD，投之前还是扫一眼。只写「能在香港合法工作」的不算（IANG 可以）。自己导入的岗位只标不筛。</div></section>`;
+ if(v.autostart!==null)h+=`<section class="part"><h3>开机自动打开状态栏<span class="r">${opt('sauto','开启',D.auto)}</span></h3>
+ <div class="lab">关掉后：开机不会自己出现，定时提醒也只在你开着面板的时候才弹；手机推送不受影响。想用的时候双击项目文件夹里的「打开面板.bat」。</div></section>`;
  h+=`<div class="line" style="margin-bottom:20px"><button class="p" data-a="ssave">保存</button><button data-a="stest">保存并给勾选的渠道发测试</button><span class="lab" style="margin:0">改了方向 / 城市，明天的简报生效；今天想看就点「今日岗位」里的「再来 5 家」。改之前会备份成 config.json.bak</span></div>`;
  el.innerHTML=h}
 function setPayload(){
@@ -379,7 +383,9 @@ function setPayload(){
  const other=D.other.split(/[,，、\s]+/).map(s=>s.trim()).filter(Boolean);
  return {directions:order.filter(n=>D.dirs.has(n)),cities:v.city_choices.filter(c=>D.cities.has(c)).concat(other),
   channels:v.channel_defs.map(c=>c.key).filter(k=>D.chans.has(k)),secrets:D.sec,
-  mail:{enabled:D.mail,senders:D.senders.split('\n')},no_intern:D.intern,skip_cantonese:D.yue,skip_hkpr:D.pr}}
+  mail:{enabled:D.mail,senders:D.senders.split('\n')},no_intern:D.intern,skip_cantonese:D.yue,skip_hkpr:D.pr,
+  ...(D.auto!==v.autostart?{autostart:D.auto}:{})}}
+window.setStale=()=>{if(TAB!=='set'){SETV=null;SETD=null}else if(SETV&&SETD)api('/api/settings').then(v=>{SETD.auto=SETV.autostart=v.autostart;renderSet()}).catch(()=>{})};
 async function setSave(){const r=await api('/api/settings/save',setPayload());SETV=r.settings;SETD=setDraft(SETV);return r}
 function nextOpen(pool){const n=S.jobs.find(j=>j.pool===pool&&j.status==='pending');open=n?n.id:null}
 async function doAct(id,act,reason,note){
@@ -439,6 +445,7 @@ document.addEventListener('click',async e=>{
  case'sintern':SETD.intern=el.checked;renderSet();break;
  case'syue':SETD.yue=el.checked;renderSet();break;
  case'spr':SETD.pr=el.checked;renderSet();break;
+ case'sauto':SETD.auto=el.checked;renderSet();break;
  case'ssave':try{await setSave();SETR={};renderSet();toast('已保存')}catch(e){toast(e.message,true)}break;
  case'stest':{const ch=[...SETD.chans];if(!ch.length){toast('先勾一个推送渠道',true);break}
   try{await setSave();toast('发测试中…');const r=await api('/api/settings/test',{channels:ch});SETR=r.results;renderSet();
@@ -452,6 +459,7 @@ document.addEventListener('click',async e=>{
  case'lfparse':{LF.text=$('#lftext').value;toast('识别中，会逐个打开链接试一下，大约 10 秒…');
   try{const r=await api('/api/links/parse',{text:LF.text});LF.items=r.items;LF.step='preview';render();$('#main').scrollTop=0}catch(e){toast(e.message,true)}break}
  case'lfpick':LF.items[+el.dataset.i].pick=el.checked;render();break;
+ case'lost':post('/api/open',{what:'link',url:S.lost[+el.dataset.i].url});break;
  case'lfopen':post('/api/open',{what:'link',url:LF.items[+el.dataset.i].url});break;
  case'lfsave':try{const d=await api('/api/links/save',{items:LF.items});S=d;LF=null;render();toast('已补上 '+d.saved+' 个链接')}catch(e){toast('出错：'+e.message,true)}break;
  case'jimp':IMPJ={step:'paste',text:''};render();break;

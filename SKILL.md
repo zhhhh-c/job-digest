@@ -27,7 +27,7 @@ description: 每日投递简报 + 投递面板 —— 从岗位池排出「今�
 
 用户说「我还想投 XX 方向」：在 `config.json` 的 `directions` 里加方向名；预设里没有的，写成 `{"name": ..., "title": [关键词]}`。`quota_cn` / `quota_hk` = 每天固定给这个方向几家。
 
-排序：「稍后」过的排最前 → 3 天内截止 → 7 天内截止 → 滚动招聘（按 score）→ 更远的截止日。
+排序：「稍后」过的排最前 → 3 天内截止 → 7 天内截止 → 滚动招聘（按轮次：每家公司先上一个；推了 `repeat_days` 天没动的、信息超过 `stale_days` 天的往后排；同一轮按 score）→ 更远的截止日。
 
 ## 常用命令
 
@@ -44,7 +44,7 @@ python tools/import_mail.py --dry           # 学校就业中心邮件里会导�
 python tools/import_list.py 清单.txt         # 导入一段复制来的岗位清单（--save 才真加）
 python tools/add_job.py --hk --company X --title Y --url U --deadline YYYY-MM-DD   # 手动补录；--list / --remove <id>
 python tools/check_links.py           # 体检今天要推的链接；--all 查全部；--unmark <id> 撤销
-python tools/register_task.py         # 注册 / 刷新任务计划；--show 看状态；--run 立刻推一次
+python tools/register_task.py         # 注册 / 刷新任务计划；--show 看状态；--run 立刻推一次；--autostart on|off 开机自动打开状态栏
 pythonw tools/apply_popup.py          # 起状态栏 + 面板；--nudge = 已经在跑就把面板弹出来提醒
 ```
 
@@ -61,4 +61,5 @@ pythonw tools/apply_popup.py          # 起状态栏 + 面板；--nudge = 已经
 - **用户贴了一个岗位链接说「加进去」**：先打开链接确认公司、岗位名、截止日、工作地，再用 `add_job.py` 加；链接要是具体岗位页。
 - **用户问某个香港岗要不要粤语 / 永居**：先看 `python tools/jd_flags.py --show`；没标的不代表不要求（可能是 JD 没读到），打开 JD 原文确认。不会粤语的用户可以在面板「设置」勾「要粤语的岗位不推」（config 里是 `skip_need_cantonese`，永居是 `skip_need_hkpr`）。
 - **普华 / 毕马威没查到**：它们用 Moka，要装 Playwright（`pip install playwright` + `python -m playwright install chromium`），没装时刷新日志里会写「要装 Playwright 才能查，先跳过」。
+- **简报写「🔒 几家官网没查到」/ 日志里「官网拦了自动程序」**：对方的防护拦的，不要去绕（换代理、伪装浏览器都不行），也别反复重试；让用户从面板底部的链接自己点开看。`data/watch_status.json` 里有每家从哪天起没查到。
 - **想关注一家新公司**：看它招聘官网的网址属于 Workday / Oracle / 北森 / Hotjob / SuccessFactors / PageUp / Moka 哪种。香港岗往 `watchlist_hk.json` 加，大陆公司往 `watchlist_cn.json` 加（它的香港岗也会自动进香港池），再用 `watch_hk.py` / `watch_cn.py --only <名字> --dry` 验证能查到。

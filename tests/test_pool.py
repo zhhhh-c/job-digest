@@ -1,4 +1,5 @@
 """排岗位：方向、类型、城市、过期、重复、已投、手动补录 / 学校推荐的特殊规则。"""
+import os
 import datetime
 
 from conftest import days, row, write_json, write_rows
@@ -87,3 +88,73 @@ def test_config_auto_created_from_example(proj, cfg):
     os.remove(jdlib.CFG_PATH)
     c = pool.load_config()                                        # 新用户忘了复制示例配置：照示例建一份
     assert os.path.exists(jdlib.CFG_PATH) and c.get("directions")
+
+
+def _rolling(cfg, now=None, **state):
+    import pool
+    d = pool.select(dict(cfg, daily_quota_hk=2, **state), now)
+    return [r["id"] for r in d["hk"]["today"]], d
+
+
+def test_repeated_jobs_rotate(proj, cfg):
+    """没有截止日的岗位连着推了 3 天没动，就换别的上来；同一天里名单不变；有截止日的不受影响。"""
+    import push
+    write_rows(proj, "data/test_hk.csv", [
+        row("w-%d" % i, "公司%d" % i, "Management Trainee Programme %d" % i, score=90 - i, url="https://x.example/%d" % i)
+        for i in range(5)])
+    shown, seen = {}, []
+    for back in range(8, 0, -1):
+        day = datetime.date.today() - datetime.timedelta(days=back)
+        ids, d = _rolling(cfg, day, shown=shown)
+        shown = push.mark_shown(d, day.isoformat(), shown)
+        assert _rolling(cfg, day, shown=shown)[0] == ids                    # 推完当天再看，还是这几家
+        seen.append(ids)
+    assert seen[0] == seen[1] == seen[2] == ["w-0", "w-1"]
+    assert seen[3] == seen[5] == ["w-2", "w-3"] and seen[6][0] == "w-4"
+    assert _rolling(dict(cfg, repeat_days=0), shown=shown)[0] == ["w-0", "w-1"]      # 设 0 = 不轮换
+
+
+def test_one_company_does_not_fill_the_day(proj, cfg):
+    """一家挂了好几个岗、分数又高：先每家上一个，再轮到它的第二个。"""
+    write_rows(proj, "data/test_hk.csv", [
+        row("w-a%d" % i, "大公司（香港）" if i % 2 else "大公司(香港)", "Management Trainee Programme %d" % i, score=90,
+            url="https://x.example/a%d" % i) for i in range(4)]
+        + [row("w-b", "小公司", "Management Trainee Programme", score=50, url="https://x.example/b")])
+    ids, d = _rolling(cfg)
+    assert ids == ["w-a0", "w-b"]
+    assert [r["id"] for r in d["hk"]["ranked"]] == ["w-a0", "w-b", "w-a1", "w-a2", "w-a3"]
+
+
+def test_stale_info_goes_last_and_is_labelled(proj, cfg):
+    import push
+    old = os.path.join(proj, "data/test_hk.csv")
+    write_rows(proj, "data/test_hk.csv", [
+        row("9", "旧库公司", "Management Trainee Programme", score=99, url="https://x.example/9"),
+        row("10", "旧库有截止", "Management Trainee Programme B", days(30), url="https://x.example/10")])
+    long_ago = (datetime.date.today() - datetime.timedelta(days=94)).isoformat()
+    open(old + ".date", "w").write(long_ago)
+    try:
+        write_rows(proj, "data/hk_watch.csv", [row("w-1", "新公司", "Management Trainee Programme", score=10, url="https://x.example/1")])
+        ids, d = _rolling(cfg)
+        assert ids == ["w-1", "9"]                                          # 分再高，旧信息也排在新的后面
+        rows = {r["id"]: r for r in d["hk"]["alive_rows"]}
+        assert rows["9"]["_stale"].isoformat() == long_ago
+        assert not rows["w-1"].get("_stale") and not rows["10"].get("_stale")    # 有截止日的不用猜
+        msg = push.build_message(d, cfg, datetime.datetime.now(), dry=True)
+        assert "🕰 %s 的信息" % long_ago[5:] in msg and "有 1 个岗位的信息停在" in msg
+    finally:
+        os.remove(old + ".date")
+
+
+def test_write_waits_for_locked_file(proj, monkeypatch):
+    import jdlib
+    n = []
+
+    def busy(a, b):
+        n.append(1)
+        if len(n) < 3:
+            raise PermissionError("拒绝访问")
+    monkeypatch.setattr(jdlib.os, "replace", busy)
+    monkeypatch.setattr(jdlib.time, "sleep", lambda s: None)
+    jdlib.replace_file("a", "b")
+    assert len(n) == 3

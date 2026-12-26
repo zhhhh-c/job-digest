@@ -93,11 +93,32 @@ def load_pool(path):
         if not os.path.exists(p):
             continue
         found += 1
+        snap = _file_date(p)
         with io.open(p, encoding="utf-8-sig", newline="") as f:
-            rows += list(csv.DictReader(f))
+            for r in csv.DictReader(f):
+                r["_snap"] = snap
+                rows.append(r)
     if not found:
         raise RuntimeError("找不到岗位池：%s" % "、".join(paths))
     return rows
+
+
+def _file_date(p):
+    """这份数据是哪天的：旁边有 <文件>.date（上游数据本身的日期）就用它，不然用文件修改时间。"""
+    try:
+        return datetime.date.fromisoformat(io.open(p + ".date", encoding="utf-8").read().strip())
+    except (OSError, ValueError):
+        return datetime.date.fromtimestamp(os.path.getmtime(p))
+
+
+def info_date(r):
+    """这条岗位的信息是哪天的。手动补录 / 学校邮件：录进来那天；其余看它那份文件的日期
+    （关注公司每天重查，所以一直是新的；岗位库停更了，这里就停在那天）。"""
+    if str(r.get("id", "")).startswith(("m-", "s-")):
+        d = parse_date(r.get("first_seen"))
+        if d:
+            return d
+    return r.get("_snap")
 
 
 def write_pool(path, rows):
@@ -107,7 +128,7 @@ def write_pool(path, rows):
         w = csv.DictWriter(f, fieldnames=POOL_FIELDS, extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
-    os.replace(tmp, path)
+    jdlib.replace_file(tmp, path)
 
 
 def mtime_of(path):
@@ -118,10 +139,7 @@ def mtime_of(path):
     # 手动补录的文件不算：今天补了一条不代表池子新鲜，别把「几天没更新」的提醒盖掉
     auto = [p for p in files if not os.path.basename(p).startswith("manual_")]
     for p in auto or files:
-        try:
-            ds.append(datetime.date.fromisoformat(io.open(p + ".date", encoding="utf-8").read().strip()))
-        except (OSError, ValueError):
-            ds.append(datetime.date.fromtimestamp(os.path.getmtime(p)))
+        ds.append(_file_date(p))
     return max(ds) if ds else None
 
 
@@ -351,7 +369,23 @@ def _filter_rows(rows, cfg, now, cities, excl, quota, dirs, excl_type=(), url_de
     fixed = [r for r in alive if r["_d"] is not None]
     rolling = [r for r in alive if r["_d"] is None]
     fixed.sort(key=lambda r: (r["_d"], -r["_score"]))
-    rolling.sort(key=lambda r: -r["_score"])
+    # 没有截止日的（大多数）按「轮次」排，同一轮里才比分数。轮次 = 这家公司的第几个岗（名额是按「家」算的，
+    # 免得一家挂 20 个岗就把当天占满）+ 每推满 repeat_days 天还没动 +1（换别的上来）+ 信息太旧 +2（先推新的）
+    stale_days, every = int(cfg.get("stale_days", 45)), int(cfg.get("repeat_days", 3))
+    shown, today = cfg.get("shown") or {}, now.isoformat()
+    for r in rolling:
+        at = info_date(r)
+        r["_stale"] = at if at and (now - at).days >= stale_days else None
+        # 只数今天以前的：同一天里名单不能变
+        n = sum(1 for x in shown.get(str(r.get("id"))) or [] if x < today)
+        r["_round"] = (n // every if every > 0 else 0) + (2 if r["_stale"] else 0)
+    rolling.sort(key=lambda r: (r["_round"], -r["_score"]))
+    nth = {}
+    for r in rolling:
+        co = re.sub(r"[\s()（）]", "", r.get("company") or "").lower()
+        nth[co] = nth.get(co, -1) + 1
+        r["_round"] += nth[co]
+    rolling.sort(key=lambda r: (r["_round"], r["_stale"] is not None, -r["_score"]))
 
     urgent = [r for r in fixed if r["_left"] <= urgent_days]
     soon = [r for r in fixed if urgent_days < r["_left"] <= lookahead]

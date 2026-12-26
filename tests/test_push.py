@@ -87,3 +87,37 @@ def test_message_shows_jd_flags(proj, cfg):
     d = pool.select(cfg, datetime.date.today())
     msg = push.build_message(d, cfg, datetime.datetime.now(), dry=True)
     assert "投递简报" in msg and "⚠️要粤语" in msg and "· 粤语加分" in msg
+
+
+def test_push_retries_when_offline_but_not_when_key_missing(cfg, monkeypatch):
+    import push
+    waits, left = [], [2]
+
+    def flaky(msg, c, silent=False, dry=False):
+        if left[0]:
+            left[0] -= 1
+            raise RuntimeError("telegram: <urlopen error [Errno 11001] getaddrinfo failed>")
+        return []
+    monkeypatch.setattr(push.jdlib, "notify", flaky)
+    monkeypatch.setattr(push.time, "sleep", waits.append)
+    assert push.push_text("x", cfg, False) == [] and waits == [60, 180]
+
+    def nokey(msg, c, silent=False, dry=False):
+        raise RuntimeError("wechat: 没配 Server酱")
+    monkeypatch.setattr(push.jdlib, "notify", nokey)
+    waits.clear()
+    with pytest.raises(RuntimeError):
+        push.push_text("x", cfg, False)
+    assert not waits
+
+
+def test_message_lists_unreachable_sites(proj, cfg):
+    import pool
+    import push
+    import watch_hk
+    c = {"name": "甲银行", "system": "workday", "host": "x.wd3.myworkdayjobs.com", "site": "Ext"}
+    for n in (3, 2, 1):
+        watch_hk.record_status([c], {"甲银行": "官网拦了自动程序"}, days(-n))
+    write_rows(proj, "data/test_hk.csv", [row("w-1", "乙银行", "Management Trainee Programme", days(5))])
+    msg = push.build_message(pool.select(cfg), cfg, datetime.datetime.now(), dry=True)
+    assert "🔒" in msg and "甲银行" in msg
