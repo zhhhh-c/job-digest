@@ -6,7 +6,9 @@
 
 秋招最累的往往不是投递本身，而是每天打开电脑先花半小时想今天投哪几家、哪家快截止了、简历放哪了、上次填的英文名怎么拼。这个工具就是来省掉这半小时的。
 
-> 🙋 **没写过代码？** 看 **[小白教程](docs/小白教程.md)**：里面有一段可以直接丢给 AI（Claude Code、Codex、Cursor 这类能操作电脑的）的 prompt，它会帮你装好；也有一步一步的手动教程。
+> 📱 **不想装东西？** 直接打开 **[网页版](https://cuizhuo2001.github.io/job-digest/)**：手机、电脑都行，不用安装、不用登录，选好方向和城市就能看今天投哪几家。
+>
+> 🙋 **没写过代码，但想要完整版（每天推送到手机 + 桌面面板）？** 看 **[小白教程](docs/小白教程.md)**：里面有一段可以直接丢给 AI（Claude Code、Codex、Cursor 这类能操作电脑的）的 prompt，它会帮你装好；也有一步一步的手动教程。
 
 ![状态栏三种样式](docs/img/bar.png)
 
@@ -129,9 +131,11 @@ python tools/add_job.py --list                  # 看加过的；--remove <id> �
 
 ## 网页版（给不想装东西的人）
 
+**打开就能用：<https://cuizhuo2001.github.io/job-digest/>**
+
 `docs/index.html` 是一个单文件网页，手机、电脑打开就能用，不用安装、不用登录：选方向和城市 → 每天给几家 → 打开投递页 → 点「投好了」。每个岗位都有「问 AI」，把写好的问题（适不适合我 / 改简历 / 求职信 / 准备面试）复制好，粘到豆包、Kimi、ChatGPT 网页版就能用；截止日可以加进手机日历。
 
-- 上线：仓库 Settings → Pages → Branch 选 `main`、文件夹选 `/docs` → Save
+- 自己 fork 一份想上线：仓库 Settings → Pages → Branch 选 `main`、文件夹选 `/docs` → Save
 - 香港岗位和方向关键词写在网页里，更新要跑 `python tools/build_web.py` 再提交；大陆岗位由访问者的浏览器自己去 campus-recruitment 读，本仓库不存
 - 记录只存在访问者自己的浏览器里，没有服务器；筛选规则跟电脑版一致（`tests/test_web.py` 会对）
 - 没有的功能：每天推送到微信、我的资料、学校邮件导入、自动查岗
