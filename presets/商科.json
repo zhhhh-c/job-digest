@@ -27,7 +27,8 @@
  },
  "风控合规": {
   "title": ["风控", "风险", "合规", "内控", "反洗钱", "授信", "信贷审批", "Risk", "Compliance", "AML", "KYC", "Credit",
-            "Internal Control"]
+            "Internal Control"],
+  "exclude_title": ["气象"]
  },
  "银行业务": {
   "title": ["金融市场", "资金营运", "交易银行", "公司金融", "国际业务", "Corporate Banking", "Global Banking",

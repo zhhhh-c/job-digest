@@ -127,6 +127,15 @@ python tools/add_job.py --list                  # 看加过的；--remove <id> �
 
 手动补录的岗位是你自己挑的，不受方向、城市、排除词这些规则限制，默认匹配分 90（排在滚动招聘前面）。
 
+## 网页版（给不想装东西的人）
+
+`docs/index.html` 是一个单文件网页，手机、电脑打开就能用，不用安装、不用登录：选方向和城市 → 每天给几家 → 打开投递页 → 点「投好了」。每个岗位都有「问 AI」，把写好的问题（适不适合我 / 改简历 / 求职信 / 准备面试）复制好，粘到豆包、Kimi、ChatGPT 网页版就能用；截止日可以加进手机日历。
+
+- 上线：仓库 Settings → Pages → Branch 选 `main`、文件夹选 `/docs` → Save
+- 香港岗位和方向关键词写在网页里，更新要跑 `python tools/build_web.py` 再提交；大陆岗位由访问者的浏览器自己去 campus-recruitment 读，本仓库不存
+- 记录只存在访问者自己的浏览器里，没有服务器；筛选规则跟电脑版一致（`tests/test_web.py` 会对）
+- 没有的功能：每天推送到微信、我的资料、学校邮件导入、自动查岗
+
 ## 自带的香港 2027 校招名单
 
 `examples/pool_hk_2027.csv`：**33 个**香港 2027 年入职的 graduate programme / MT / 校招岗，覆盖中资券商、外资行、四大和中型会计师行、咨询、金管局。每一条都在 **2026-10-11** 打开官网核实过，`apply_url` 尽量直达具体岗位页；只能邮件投递或者没有单独岗位页的，在 `reasons` 列写了投递方式或点击路径。
@@ -262,6 +271,7 @@ tools/
   push.py             每日简报（推送前先调 refresh.py）
   refresh.py          刷新数据源
   import_campus.py    校招总表导入（campus-recruitment）
+  build_web.py        更新网页版 docs/index.html 自带的数据
   import_cn.py        旧岗位库导入（job-autopilot，已停更，默认关）
   watch_hk.py         香港关注公司查岗
   watch_cn.py         大陆关注公司查岗（Hotjob / 中信官网 / 北森 / Moka…）

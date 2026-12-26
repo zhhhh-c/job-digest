@@ -25,7 +25,7 @@ RESET = ["state.json", "secrets.json", "history.jsonl", "config.json.bak", "popu
 @pytest.fixture(scope="session")
 def proj(tmp_path_factory):
     tmp = str(tmp_path_factory.mktemp("job-digest"))
-    for d in ("tools", "presets", "examples", "templates"):
+    for d in ("tools", "presets", "docs", "examples", "templates"):
         shutil.copytree(os.path.join(REPO, d), os.path.join(tmp, d), ignore=shutil.ignore_patterns("__pycache__"))
     for f in ("config.example.json", "profile.example.json", "watchlist_hk.json", "watchlist_cn.json"):
         shutil.copy(os.path.join(REPO, f), os.path.join(tmp, f))

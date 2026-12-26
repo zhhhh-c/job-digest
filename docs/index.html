@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>今日投递 · 网页版</title>
+<meta name="description" content="商科港硕的校招小助手：选好方向和城市，每天告诉你今天投哪几家。不用安装，不用登录。">
+<meta property="og:title" content="今日投递 · 今天投哪几家">
+<meta property="og:description" content="选好方向和城市，每天给你几家该投的公司。不用安装，不用登录。">
+<meta name="apple-mobile-web-app-title" content="今日投递">
+<meta name="theme-color" content="#f5f4ed" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#262624" media="(prefers-color-scheme:dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23b85a3b'/%3E%3Cpath d='M9 16.5l5 5 9-11' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+/* 颜色跟电脑版面板同一套；主色压深了一点，手机上白字压在上面才看得清 */
+:root{--bg:#f5f4ed;--card:#faf9f5;--ink:#3d3929;--mute:#6f6d65;--line:#e0ddd0;--acc:#b85a3b;--acc-soft:#f3e2da;--ok:#4f7340;--warn:#b23c22;--warn-soft:#f8e4de;--chip:#eceadf;--shadow:0 1px 2px rgba(61,57,41,.05)}
+@media(prefers-color-scheme:dark){:root{--bg:#262624;--card:#30302e;--ink:#f3f1ea;--mute:#b0aea5;--line:#474641;--acc:#d97757;--acc-soft:#4a352c;--ok:#8fb27c;--warn:#f0957c;--warn-soft:#46302a;--chip:#3b3b38;--shadow:none}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.wrap{max-width:680px;margin:0 auto;padding:18px 16px 24px}
+h1,h2,.co{font-family:"Songti SC","Noto Serif SC","STSong",Georgia,serif;font-weight:700}
+h1{font-size:27px;line-height:1.3;margin:0}
+h2{font-size:19px;margin:28px 0 8px;display:flex;align-items:baseline;gap:8px}
+h2 small{font:400 14px/1.4 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--mute)}
+p{margin:6px 0}
+.mute{color:var(--mute);font-size:14px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.bar{height:6px;background:var(--line);border-radius:9px;margin:12px 0 2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:9px;transition:width .3s}
+button,.btn{font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:11px;padding:9px 15px;min-height:44px;cursor:pointer;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;-webkit-tap-highlight-color:transparent}
+button:hover,.btn:hover{border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+@media(prefers-color-scheme:dark){.p{color:#241611}}
+.wide{width:100%}
+.lnk{border:0;padding:6px 2px;min-height:44px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.chips button{background:var(--chip);border-color:transparent;border-radius:99px;padding:7px 15px}
+.chips button[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc);font-weight:600}
+.grp{font-size:13.5px;color:var(--mute);margin:10px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px 15px;margin:10px 0;box-shadow:var(--shadow)}
+.card.done{opacity:.62}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.co{font-size:18px;line-height:1.4;overflow-wrap:anywhere}
+.when{flex:none;font-size:13.5px;border-radius:99px;padding:2px 10px;background:var(--chip);color:var(--mute);margin-top:2px;font-variant-numeric:tabular-nums}
+.when.hot{background:var(--warn-soft);color:var(--warn);font-weight:600}
+.ti{margin:4px 0 0;font-size:15px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card.open .ti{display:block}
+.meta{color:var(--mute);font-size:13.5px;margin:5px 0 0;overflow-wrap:anywhere}
+details{font-size:14px;color:var(--mute);margin-top:4px}
+summary{cursor:pointer;padding:6px 0}
+details p{margin:0 0 6px;overflow-wrap:anywhere}
+.flag{color:var(--warn)}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.act .p{flex:1 1 150px}
+.ask{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.ask div{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:8px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:11px 14px;margin:14px 0;font-size:14.5px}
+.note.bad{border-color:var(--warn);color:var(--warn)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav div{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{border:0;border-radius:0;min-height:58px;color:var(--mute);font-size:14.5px}
+nav button[aria-current=page]{color:var(--acc);font-weight:700;box-shadow:inset 0 3px 0 var(--acc)}
+input[type=search]{font:inherit;width:100%;min-height:46px;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.line{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.line:first-of-type{border-top:0}
+.num{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.num button{width:44px;padding:0;font-size:19px}
+.sheet{position:fixed;inset:0;background:rgba(30,28,20,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet>div{background:var(--bg);width:100%;max-width:680px;max-height:86vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.sheet pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 inherit;font-family:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:32vh;overflow:auto;user-select:all;-webkit-user-select:all}
+.ais{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:99px;padding:9px 18px;font-size:14.5px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;width:max-content;max-width:92vw;text-align:center}
+#toast.on{opacity:1}
+footer{margin-top:34px;color:var(--mute);font-size:13px}
+footer a,.note a,.mute a{color:inherit}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap"><main id="app"><p class="mute">正在打开……</p></main>
+<footer id="foot"></footer></div>
+<nav id="nav" hidden><div>
+<button data-tab="today">今天</button><button data-tab="all">全部岗位</button><button data-tab="done">已投</button><button data-tab="set">设置</button>
+</div></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:16px">这个页面要打开浏览器的 JavaScript 才能用。</p></noscript>
+<!-- 下面这一行是 tools/build_web.py 生成的（方向关键词 + 香港岗位），别手改 -->
+<script type="application/json" id="D">{"presets":{"管培":{"title":["管培","管理培训生","培训生","储备干部","储备人才","Management Trainee","Management Associate","Graduate Programme","Graduate Program","Graduate Trainee","Analyst Programme","Analyst Program","Rotational","Management Programme","Management Program","Trainee Programme","Trainee Program","Graduate Development","Graduate Scheme","Leadership Programme","Leadership Program","Leadership Development","Elite Program","Management Candidate","MT"]},"投行":{"title":["投行","投资银行","并购","股权融资","债券承销","债务融资","资本市场部","Investment Banking","IBD","M&A","Mergers","ECM","DCM","Equity Capital Markets","Debt Capital Markets","Corporate Finance"]},"销售交易":{"title":["销售交易","交易员","交易岗","固定收益","固收","FICC","衍生品","做市","Sales & Trading","Sales and Trading","S&T","Trader","Trading","Global Markets","Structuring","Delta One"]},"研究":{"title":["研究员","研究助理","研究岗","行业研究","投研","宏观","策略研究","卖方研究","Research","Economist","Strategist"]},"资管财富":{"title":["资产管理","资管","基金","投资经理","投资助理","FOF","财富管理","Asset Management","Investment","Portfolio","Wealth Management","Fund"]},"风控合规":{"title":["风控","风险","合规","内控","反洗钱","授信","信贷审批","Risk","Compliance","AML","KYC","Credit","Internal Control"],"exclude_title":["气象"]},"银行业务":{"title":["金融市场","资金营运","交易银行","公司金融","国际业务","Corporate Banking","Global Banking","Transaction Banking","Treasury","Trade Finance"],"industry":["银行"]},"保险精算":{"title":["精算","核保","理赔","再保险","Actuarial","Actuary","Underwriting","Claims","Reinsurance"],"industry":["保险"]},"审计税务":{"title":["审计","鉴证","税务","Audit","Assurance","Tax","Transfer Pricing"],"company":["德勤","普华永道","安永","毕马威","致同","立信","天健","容诚","信永中和","Deloitte","PwC","EY","KPMG","BDO","RSM","Mazars","Grant Thornton","Baker Tilly","Crowe","Moore"]},"财务会计":{"title":["财务","会计","核算","预算","成本","资金管理","FP&A","Financial Analyst","Finance Analyst","Business Controller","Controller","Accountant","Accounting","Finance Graduate","Finance Associate"]},"咨询":{"title":["咨询","Consulting","Consultant","Advisory"],"company":["麦肯锡","贝恩","波士顿咨询","罗兰贝格","埃森哲","凯捷","甫瀚","McKinsey","Bain","BCG","Accenture","Capgemini","Protiviti","Oliver Wyman","Kearney"]},"战略投资":{"title":["战略","投资分析","投资者关系","证券事务","董事会办公室","Strategy","Strategic","Corporate Development","Investor Relations"]},"市场品牌":{"title":["市场营销","市场推广","市场专员","营销","品牌","广告","公关","传播","媒介","新媒体","Marketing","Brand","Communications","PR","Media"]},"销售商务":{"title":["销售","商务","大客户","渠道","客户经理","BD","Sales","Business Development","Account Manager","Key Account"],"exclude_title":["销售交易","Sales & Trading","Sales and Trading"]},"运营":{"title":["运营","Operations","Operation","Ops"]},"产品":{"title":["产品经理","产品助理","产品策划","Product Manager","Product Analyst","Product Associate","Product Management"]},"数据分析":{"title":["数据分析","商业分析","商分","数据运营","经营分析","BI","Data Analyst","Data Analytics","Business Analyst","Business Analytics","Analytics"]},"人力资源":{"title":["人力资源","人事","招聘专员","招聘助理","招聘岗","HRBP","HR","薪酬","组织发展","Human Resources","Talent Acquisition","Recruiter"]},"供应链":{"title":["供应链","采购","物流","仓储","Supply Chain","Procurement","Purchasing","Logistics","Sourcing","Planner","Buyer"]},"行政综合":{"title":["行政","综合管理","综合岗","秘书","Administration","Administrative","Executive Assistant"]},"金融科技":{"title":["金融科技","数字化","IT审计","科技风险","Fintech","Digital","Technology Risk","IT Audit","Transformation"]}},"fin":["金融","银行","证券","基金","保险","信托","期货","资管","资产管理","投资","支付","Bank","Securities","Insurance","Asset Management","Investment"],"ex_cn":["软件开发","开发工程师","后端","前端","客户端","算法工程师","测试工程师","运维","嵌入式","理财顾问","保险代理","代理人"],"ex_hk":["Summer Analyst","Summer Internship","Software Engineer","Developer","Financial Consultant","Financial Planner"],"hk":[{"id":"hkc-002","co":"BDO 香港","ti":"Associate (2027 Intake) - Assurance / Tax / Risk Advisory / Audit Analytics","ci":"香港","dl":"","dt":"滚动","u":"https://recruitment.bdo.com.hk/Apply/JobDetail.aspx?job=136","ty":"校招","ind":"会计/审计/咨询","tags":["审计税务","数据分析","风控合规"],"at":"2026-10-11","sc":96,"note":"备选 Risk Advisory job=140·Assurance 142·Tax 141；Audit Analytics 岗明确接受 Data Science/Statistics/IS/CS；无GPA门槛；硕士可投","f":[]},{"id":"hkc-007","co":"致同 Grant Thornton","ti":"2027 Campus Recruitment - Audit Associate (HK office)","ci":"香港","dl":"2027-01-31","dt":"2027-01-31","u":"https://www.grantthornton.cn/campus-recruitment","ty":"校招","ind":"会计/审计/咨询","tags":["审计税务"],"at":"2026-10-11","sc":86,"note":"⚠️香港岗无网申：邮件 gradjobs@hk.gt.com，注明服务线+附简历/成绩单/高中公开考试成绩；无GPA门槛；硕士可投；非会计专业欢迎；需附成绩单；海外学生截止 2027-06-30","f":[]},{"id":"hkc-008","co":"RSM 香港","ti":"2027 Graduate Positions - Audit & Assurance","ci":"香港","dl":"","dt":"滚动","u":"https://www.rsm.global/hongkong/assurance/en/2027-graduate-positions-audit-assurance-services","ty":"校招","ind":"会计/审计/咨询","tags":["审计税务"],"at":"2026-10-11","sc":80,"note":"无GPA门槛；会计优先","f":["粤语"]},{"id":"hkc-009","co":"Forvis Mazars 香港","ti":"2027 Graduate Associate, Audit & Assurance","ci":"香港","dl":"","dt":"滚动","u":"https://careers-asia.forvismazars.com/job-offer/2027-graduate-associate-audit-assurance-hk/","ty":"校招","ind":"会计/审计/咨询","tags":["审计税务"],"at":"2026-10-11","sc":80,"note":"无GPA门槛；2027年6月或10月入职；看重分析/沟通技能","f":[]},{"id":"hkc-010","co":"Baker Tilly 香港","ti":"Graduate Programme - Associate","ci":"香港","dl":"2027-03-31","dt":"2027-03-31","u":"https://www.bakertilly.hk/careers/graduate-programme","ty":"校招","ind":"会计/审计/咨询","tags":["审计税务"],"at":"2026-10-11","sc":78,"note":"⚠️无网申：页内下载申请表PDF，连简历发 applications@bakertilly.hk；无GPA门槛；2027年10月入职；会计/商科","f":[]},{"id":"hkc-013","co":"凯捷 Capgemini","ti":"Graduate Program (18 months)","ci":"香港","dl":"","dt":"疑似滚动","u":"https://www.capgemini.com/jobs/455339-en_US+sap_btp","ty":"校招","ind":"咨询","tags":["咨询","金融科技"],"at":"2026-10-11","sc":78,"note":"无GPA门槛；任何专业；0-2年经验；⚠️需 HK 工作权","f":[]},{"id":"hkc-018","co":"中银国际 BOCI","ti":"2027 Management Trainee Programme","ci":"香港","dl":"","dt":"滚动","u":"https://campus.chinahr.com/pages/2027-boc/#/jobs","ty":"校招","ind":"金融业","tags":["投行","管培"],"at":"2026-10-11","sc":78,"note":"⚠️无直链(单页应用)：左栏「综合经营公司」→「中银国际控股有限公司」→管理培训生(金融综合)；限投1个MT岗；2026-01-01~2027-07-31毕业；中英文成绩单","f":[]},{"id":"hkc-027","co":"巴克莱 Barclays","ti":"Markets Graduate Programme 2027 (S&T / Structuring)","ci":"香港","dl":"","dt":"未列截止","u":"https://search.jobs.barclays/en/job/hong-kong/sales-trading-and-structuring-graduate-programme-2027-hong-kong/13015/99338960032","ty":"校招","ind":"金融业","tags":["销售交易"],"at":"2026-10-11","sc":78,"note":"⚠️须有香港工作权；另有 IB Graduate Programme 2027","f":[]},{"id":"hkc-028","co":"法兴 SocGen","ti":"Graduate Analyst, Global Markets (Hong Kong)","ci":"香港","dl":"","dt":"未列截止","u":"https://careers.societegenerale.com/en/job-offers/graduate-analyst-global-markets-hong-kong-26000D2A-en","ty":"校招","ind":"金融业","tags":["销售交易"],"at":"2026-10-11","sc":78,"note":"2027-09 入职；应届或毕业<2年；另有 IBD / Global Banking & Advisory","f":[]},{"id":"hkc-011","co":"Crowe 香港","ti":"Graduates - Auditors","ci":"香港","dl":"","dt":"滚动(邮箱)","u":"https://www.crowe.com/hk/careers/fresh-grad","ty":"校招","ind":"会计/审计/咨询","tags":["审计税务"],"at":"2026-10-11","sc":76,"note":"⚠️页面还写Graduates 2025(未更新)；无GPA门槛；商科相关；投 recruit@crowe.hk","f":["粤语"]},{"id":"hkc-012","co":"Moore 香港","ti":"Audit Staff - Associates","ci":"香港","dl":"","dt":"滚动(邮箱)","u":"https://www.moore.hk/careers/audit-staff-associates-senior-associates/","ty":"校招","ind":"会计/审计/咨询","tags":["审计税务"],"at":"2026-10-11","sc":76,"note":"无GPA门槛；会计/金融专业；投 recruit@moore.hk","f":[]},{"id":"hkc-019","co":"国泰君安国际","ti":"Analyst（类MT，初级人才）","ci":"香港","dl":"2027-07-08","dt":"2027-07-08","u":"https://www.gtjai.com/tc/career/careerdetail/98","ty":"校招","ind":"金融业","tags":["管培"],"at":"2026-10-11","sc":74,"note":"cGPA 3.3「优先」非硬性；要求普通话流利；滚动招聘","f":[]},{"id":"hkc-032","co":"永明 Sun Life","ti":"FLAME Management Trainee Programme","ci":"香港","dl":"2026-12-30","dt":"2026-12-30","u":"https://sunlife.wd3.myworkdayjobs.com/en-US/Experienced-Jobs/job/Hunghom-Kowloon-Hong-Kong/FLAME-Management-Trainee-Programme_JR00127977-1","ty":"校招","ind":"保险","tags":["保险精算","管培"],"at":"2026-12-26","sc":74,"note":"2026-01-01~2027-07-31 毕业；24个月3轮岗；2027-08 入职","f":[]},{"id":"hkc-029","co":"MUFG 三菱日联","ti":"MUFG Analyst Programme 2027","ci":"香港","dl":"2026-12-31","dt":"2026-12-31","u":"https://mufgub.wd3.myworkdayjobs.com/MUFG-Careers/job/Hong-Kong---Airside/MUFG-Analyst-Programme-2027---Corporate-Functions_10079443-WD-1","ty":"校招","ind":"金融业","tags":["管培","银行业务"],"at":"2026-12-26","sc":70,"note":"另有 Global Operations(10079445)·Global Corporate Banking(10079444)；注意一年只能投一次的规则","f":[]},{"id":"hkc-030","co":"大华银行 UOB","ti":"2027 UOB Hong Kong Management Associate Programme","ci":"香港","dl":"","dt":"滚动","u":"https://uobgroup.wd3.myworkdayjobs.com/UOBExternal/job/Hong-Kong-City-Area/XMLNAME-2027-UOB-Hong-Kong-Management-Associate-Programme_JR97128","ty":"校招","ind":"金融业","tags":["管培","银行业务"],"at":"2026-10-11","sc":70,"note":"官网 Workday 已核实；24个月；本科及以上；<2年经验","f":[]},{"id":"hkc-033","co":"普华永道 PwC","ti":"2027 Campus Recruitment（内地及香港，岗位列表）","ci":"香港","dl":"","dt":"滚动","u":"https://app.mokahr.com/campus-recruitment/pwc/148260?locale=en-US#/jobs?page=1&anchorName=jobsList","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务"],"at":"2026-10-11","sc":70,"note":"校招系统是 Moka（岗位数据加密，没法自动查），列表里按 Hong Kong 筛","f":[]},{"id":"hkc-036","co":"东亚银行 BEA","ti":"Group Management Trainee Programme","ci":"香港","dl":"","dt":"滚动","u":"https://careers.hkbea.com/psp/hcmprd/EMPLOYEE/HRMS/c/HRS_HRAM.HRS_APP_SCHJOB.GBL?Page=HRS_APP_JBPST&Action=U&FOCUS=Applicant&SiteId=1&JobOpeningId=4256&PostingSeq=1","ty":"校招","ind":"金融业","tags":["管培","银行业务"],"at":"2026-10-11","sc":70,"note":"官网页面没写截止日；介绍页 hkbea.com/html/en/bea-career-mt-programme.html","f":[]},{"id":"w-8579bef801","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Analyst, Client Services Officer, Clearing and Operations Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=ef567f24-3061-4cd7-9a09-5f3ac0601483","ty":"校招","ind":"证券","tags":["管培","运营","金融"],"at":"2026-12-26","sc":60,"note":"","f":["粤语"]},{"id":"w-9cc8f3564e","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Analyst, Compliance, Legal and Compliance Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=5a8870aa-f9d3-4e01-aec6-a8bd54597c64","ty":"校招","ind":"证券","tags":["管培","金融","风控合规"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-ba328f2889","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Analyst, Debt Capital Markets Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=330ee2cf-2c64-40db-9b32-31a2469a6354","ty":"校招","ind":"证券","tags":["投行","管培","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-0d2f4e8366","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Analyst, Equity Capital Markets Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=eef4c1fd-9c54-4397-90ca-ceed826278fe","ty":"校招","ind":"证券","tags":["投行","管培","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-cf55629fdc","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Analyst, Finance Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=7f239979-e516-47de-b746-838c28a65bd3","ty":"校招","ind":"证券","tags":["管培","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-1abc932484","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Analyst, Investment Banking Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=2651779c-3b04-429c-adf8-91a8db69452a","ty":"校招","ind":"证券","tags":["投行","管培","资管财富","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-f8ca69b5e4","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Analyst, Research Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=39816a5f-b960-4845-a2d0-dd74b28a5cd5","ty":"校招","ind":"证券","tags":["研究","管培","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-b4cbfabb3d","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Analyst, Risk Management Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=ad1b4a77-ad45-43ee-ab22-ea0ef32d87d1","ty":"校招","ind":"证券","tags":["管培","金融","风控合规"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-c45f79a0f8","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Analyst, Settlement Officer, Clearing and Operations Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=79ab15b2-cce6-40fc-9635-13dfe75eaf00","ty":"校招","ind":"证券","tags":["管培","运营","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-a4b71347bd","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Assistant, Human Resources Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=20fcb287-9a9a-4639-8494-448ba0ae4a96","ty":"校招","ind":"证券","tags":["人力资源","管培","金融"],"at":"2026-12-26","sc":60,"note":"","f":["粤语"]},{"id":"w-6140e334f2","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Business Development Assistant​, Derivatives Trading Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=ab03a3cf-2f49-4eea-9f95-e09ef6eb08c0","ty":"校招","ind":"证券","tags":["管培","金融","销售交易","销售商务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-ffb64b5931","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Customer Service Assistant, Wealth Management Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=d974fb16-5ede-4842-b3ae-0e97cd2d13ad","ty":"校招","ind":"证券","tags":["管培","资管财富","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-6d79f8efca","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) FinTech-IT Application Assistant, Information Technology Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=0c13b876-661a-4f63-869a-dbe331ace219","ty":"校招","ind":"证券","tags":["管培","金融","金融科技"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-f5b01f3da4","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Fixed Income Sales Assistant, FICC Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=d69042ec-5986-415e-8fd8-b6d0480ba8ce","ty":"校招","ind":"证券","tags":["管培","金融","销售交易","销售商务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-07ce8fca80","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Institutional Sales Assistant, Institutional Sales and Trading Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=4b3ee467-5b26-4236-ad6a-3f6a0b630810","ty":"校招","ind":"证券","tags":["管培","金融","销售交易"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-983d65cbff","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Investment Manager Assistant, FICC Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=38175f81-138b-4bd5-83ef-6621ad06a57e","ty":"校招","ind":"证券","tags":["管培","资管财富","金融","销售交易"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-2b5b5b244b","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Liquidity Management Assistant, Treasury Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=7f377d44-d6dd-4482-8ac9-fcbd503ccc02","ty":"校招","ind":"证券","tags":["管培","金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-163905f431","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Marketing Assistant, Asset Management Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=e46766ae-9e1a-4fef-8be2-25af8d1cc215","ty":"校招","ind":"证券","tags":["市场品牌","管培","资管财富","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-56ad034ca3","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Middle Office Analyst, FICC Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=5a208f11-eb11-4879-9238-5c0c0ddf1fee","ty":"校招","ind":"证券","tags":["管培","金融","销售交易"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-0d27ba6357","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Quantitative Research Assistant​, Derivatives Trading Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=4e0921f4-a5ec-4f49-94d4-9a69d288a065","ty":"校招","ind":"证券","tags":["研究","管培","金融","销售交易"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-042431f00e","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Research Assistant​, Derivatives Trading Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=288f4632-611e-4a68-b4f3-fe71d5d734cd","ty":"校招","ind":"证券","tags":["研究","管培","金融","销售交易"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-6eb2114c50","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Sales Assistant, Wealth Management Department","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=96a5009e-0957-47f6-be56-ce710d7e590d","ty":"校招","ind":"证券","tags":["管培","资管财富","金融","销售商务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-ce1c956d2b","co":"中信建投国际 CSCI","ti":"(2027 Graduate Program) Strategic Research, Management Office","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cscihk.zhiye.com/campus/detail?jobAdId=a6dbd600-b9b5-418c-90a7-36acd31bdc43","ty":"校招","ind":"证券","tags":["战略投资","研究","管培","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-97b4f9a918","co":"中银香港 BOCHK","ti":"Customer Service Officer (Campus Recruitment)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://careers.pageuppeople.com/798/cw/en/job/499401/customer-service-officer-campus-recruitment","ty":"校招","ind":"银行","tags":["金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":["粤语"]},{"id":"w-4e1ef0cca1","co":"中银香港 BOCHK","ti":"Retail Network Trainee","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://careers.pageuppeople.com/798/cw/en/job/498968/retail-network-trainee","ty":"校招","ind":"银行","tags":["金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-ed59598b2e","co":"中银香港 BOCHK","ti":"Wealth Management Trainee Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://careers.pageuppeople.com/798/cw/en/job/500074/wealth-management-trainee-programme","ty":"校招","ind":"银行","tags":["管培","资管财富","金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-0a6b74efc6","co":"汇丰 HSBC","ti":"HSBC Student Work Placement 2027","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://apply.careers.hsbc.com/emergingtalent/job/Central-HSBC-Student-Work-Placement-2027-Hong/1380281757/","ty":"实习","ind":"银行","tags":["金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-78d1ff9461","co":"汇丰 HSBC","ti":"Relationship Management - Commercial Banking - Internship","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://apply.careers.hsbc.com/emergingtalent/job/Central-Relationship-Management-Commercial-Banking-Internship-Hong/1371079357/","ty":"实习","ind":"银行","tags":["金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-5633a4ca0f","co":"汇丰 HSBC","ti":"Relationship Management - Retail Banking and Wealth - Internship","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://apply.careers.hsbc.com/emergingtalent/job/Central-Relationship-Management-Retail-Banking-and-Wealth-Internship-Hong/1371076757/","ty":"实习","ind":"银行","tags":["金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-607d641640","co":"渣打 Standard Chartered","ti":"Group Internal Audit & Investigations Intern Hong Kong 2027","ci":"香港","dl":"2027-02-28","dt":"2027-02-28","u":"https://jobs.standardchartered.com/job/Group-Internal-Audit-&-Investigations-Intern-Hong-Kong-2027/66313-en_GB/","ty":"实习","ind":"银行","tags":["审计税务","金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-c76343df8f","co":"渣打 Standard Chartered","ti":"Markets Intern Hong Kong 2027","ci":"香港","dl":"2027-01-31","dt":"2027-01-31","u":"https://jobs.standardchartered.com/job/Markets-Intern-Hong-Kong-2027/61046-en_GB/","ty":"实习","ind":"银行","tags":["金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-522af44347","co":"渣打 Standard Chartered","ti":"Private Banking Intern Hong Kong 2027","ci":"香港","dl":"2026-12-31","dt":"2026-12-31","u":"https://jobs.standardchartered.com/job/Private-Banking-Intern-Hong-Kong-2027/63754-en_GB/","ty":"实习","ind":"银行","tags":["金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-96d3191656","co":"渣打 Standard Chartered","ti":"Syndicate & Portfolio Management Intern Hong Kong 2027","ci":"香港","dl":"2027-01-31","dt":"2027-01-31","u":"https://jobs.standardchartered.com/job/Syndicate-&-Portfolio-Management-Intern-Hong-Kong-2027/59124-en_GB/","ty":"实习","ind":"银行","tags":["资管财富","金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-eff949fe16","co":"渣打 Standard Chartered","ti":"Transaction Services Graduate Programme Hong Kong 2027","ci":"香港","dl":"2026-12-31","dt":"2026-12-31","u":"https://jobs.standardchartered.com/job/Transaction-Services-Graduate-Programme-Hong-Kong-2027/64721-en_GB/","ty":"校招","ind":"银行","tags":["管培","金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-5fb869d040","co":"渣打 Standard Chartered","ti":"Transaction Services Intern Hong Kong 2027","ci":"香港","dl":"2027-01-17","dt":"2027-01-17","u":"https://jobs.standardchartered.com/job/Transaction-Services-Intern-Hong-Kong-2027/59114-en_GB/","ty":"实习","ind":"银行","tags":["金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-83350eb84c","co":"渣打 Standard Chartered","ti":"Treasury Graduate Programme Hong Kong 2027","ci":"香港","dl":"2027-01-31","dt":"2027-01-31","u":"https://jobs.standardchartered.com/job/Treasury-Graduate-Programme-Hong-Kong-2027/65440-en_GB/","ty":"校招","ind":"银行","tags":["管培","金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-0133440a6b","co":"渣打 Standard Chartered","ti":"Wealth & Retail Banking Graduate Hong Kong 2027","ci":"香港","dl":"2026-12-31","dt":"2026-12-31","u":"https://jobs.standardchartered.com/job/Wealth-&-Retail-Banking-Graduate-Hong-Kong-2027/63827-en_GB/","ty":"校招","ind":"银行","tags":["金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-7ba0f3c804","co":"渣打 Standard Chartered","ti":"Wealth & Retail Banking Intern Hong Kong 2027","ci":"香港","dl":"2027-02-06","dt":"2027-02-06","u":"https://jobs.standardchartered.com/job/Wealth-&-Retail-Banking-Intern-Hong-Kong-2027/63812-en_GB/","ty":"实习","ind":"银行","tags":["金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-15d35ab88d","co":"渣打 Standard Chartered","ti":"Wealth & Retail Banking Operations Graduate Hong Kong 2027","ci":"香港","dl":"2027-01-31","dt":"2027-01-31","u":"https://jobs.standardchartered.com/job/Wealth-&-Retail-Banking-Operations-Graduate-Hong-Kong-2027/63834-en_GB/","ty":"校招","ind":"银行","tags":["运营","金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-57075d1ec5","co":"景顺 Invesco","ti":"2027 Summer Internship Program","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://invesco.wd1.myworkdayjobs.com/IVZ/job/Hong-Kong-Hong-Kong/XMLNAME-2027-Summer-Internship-Program_R-16258-2","ty":"实习","ind":"资产管理","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-2697fb6c0e","co":"花旗 Citi","ti":"Banking - Commercial Banking, Summer Analyst, Hong Kong – APAC, 2027","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://citi.wd5.myworkdayjobs.com/2/job/Kowloon--Hong-Kong/Banking---Commercial-Banking--Summer-Analyst--Hong-Kong---APAC--2027_26985455","ty":"实习","ind":"银行","tags":["金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-ead61dd715","co":"花旗 Citi","ti":"Wealth - Citigold, Summer Analyst, Hong Kong, 2027","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://citi.wd5.myworkdayjobs.com/2/job/Hong-Kong--Hong-Kong/Wealth---Citigold--Summer-Analyst--Hong-Kong--2027_26988474","ty":"实习","ind":"银行","tags":["金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-f03b48de6b","co":"花旗 Citi","ti":"Wealth - Private Bank, Summer Analyst, Hong Kong, 2027","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://citi.wd5.myworkdayjobs.com/2/job/Hong-Kong--Hong-Kong/Wealth---Private-Bank--Summer-Analyst--Hong-Kong--2027_26988478","ty":"实习","ind":"银行","tags":["金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-9bad44de2a","co":"摩根大通 J.P. Morgan","ti":"2027 Global Private Bank Program – Full Time Analyst – Hong Kong","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/job/210795711","ty":"校招","ind":"银行","tags":["金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-01928cd656","co":"宏利 Manulife","ti":"Actuarial Internship Program 1H 2027– Asia Risk Management","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://manulife.wd3.myworkdayjobs.com/MFCJH_Jobs/job/Hong-Kong/Actuarial-Internship-Program-1H-2027--Asia-Risk-Management_JR26100333","ty":"实习","ind":"保险","tags":["保险精算","金融","风控合规"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-f89eb002a8","co":"三菱日联 MUFG","ti":"MUFG Analyst Programme 2027 – Global Corporate Banking","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://mufgub.wd3.myworkdayjobs.com/MUFG-Careers/job/Hong-Kong---Airside/MUFG-Analyst-Programme-2027---Global-Corporate-Banking_10079444-WD-1","ty":"校招","ind":"银行","tags":["管培","金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":["粤语"]},{"id":"w-65f4d161ed","co":"三菱日联 MUFG","ti":"MUFG Analyst Programme 2027 – Global Operations","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://mufgub.wd3.myworkdayjobs.com/MUFG-Careers/job/Hong-Kong---Airside/MUFG-Analyst-Programme-2027---Global-Operations_10079445-WD-2","ty":"校招","ind":"银行","tags":["管培","运营","金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":["粤语"]},{"id":"w-d6d3940500","co":"友邦 AIA","ti":"2027 1H Actuarial Internship Programme, AIA Group Office","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://aia.wd3.myworkdayjobs.com/External/job/Hong-Kong-HK-AIA-Group-Office/XMLNAME-2026-2H-Actuarial-Internship-Programme--AIA-Group-Office_JR-61517","ty":"实习","ind":"保险","tags":["保险精算","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-199d057805","co":"友邦 AIA","ti":"2027 2H Actuarial Internship Programme, AIA Group Office","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://aia.wd3.myworkdayjobs.com/External/job/Hong-Kong-HK-AIA-Group-Office/XMLNAME-2027-2H-Actuarial-Internship-Programme--AIA-Group-Office_JR-71632","ty":"实习","ind":"保险","tags":["保险精算","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-f32cdea197","co":"友邦 AIA","ti":"2027 Actuarial Intern","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://aia.wd3.myworkdayjobs.com/External/job/Hong-Kong-HK-AIA-Hong-Kong--Macau/XMLNAME-2026-Actuarial-Intern_JR-60566","ty":"实习","ind":"保险","tags":["保险精算","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-4a606f87ad","co":"友邦 AIA","ti":"2027 Actuarial Intern (General Insurance)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://aia.wd3.myworkdayjobs.com/External/job/Hong-Kong-HK-AIA-Blue-Cross/XMLNAME-2026-Actuarial-Intern--General-Insurance-_JR-61783","ty":"实习","ind":"保险","tags":["保险精算","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-d105895704","co":"友邦 AIA","ti":"AIA Actuarial Internship Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://aia.wd3.myworkdayjobs.com/External/job/Hong-Kong-HK-AIA-Hong-Kong--Macau/XMLNAME-2022-2023-AIA-Actuarial-Internship-Programme_JR-15033","ty":"实习","ind":"保险","tags":["保险精算","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-3326f7b4cb","co":"友邦 AIA","ti":"Actuarial Intern","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://aia.wd3.myworkdayjobs.com/External/job/Hong-Kong-HK-AIA-Group-Office/Actuarial-Intern_JR-72134","ty":"实习","ind":"保险","tags":["保险精算","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-b662f377bd","co":"友邦 AIA","ti":"Product Pricing, Intern","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://aia.wd3.myworkdayjobs.com/External/job/Hong-Kong-HK-AIA-Hong-Kong--Macau/Product-Pricing--Intern_JR-58470","ty":"实习","ind":"保险","tags":["保险精算","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-c2a22d08f1","co":"德意志银行 Deutsche Bank","ti":"2027 DWS Graduate Program (P.A.C.E.) – Communications, Brand & CSR team – Hong Kong SAR","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://db.wd3.myworkdayjobs.com/DBWebsite/job/Hong-Kong-Intl-Commerce-Ctr/XMLNAME-2027-DWS-Graduate-Program--PACE----Communications--Brand---CSR-team---Hong-Kong-SAR_R0445385-1","ty":"校招","ind":"银行","tags":["市场品牌","管培","金融","银行业务"],"at":"2026-12-26","sc":60,"note":"","f":["粤语"]},{"id":"w-50b08ad565","co":"德意志银行 Deutsche Bank","ti":"2027 Summer Internship - Client Coverage (Xtrackers + Private Wealth Sales) - Hong Kong SAR","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://db.wd3.myworkdayjobs.com/DBWebsite/job/Hong-Kong-Intl-Commerce-Ctr/XMLNAME-2027-Summer-Internship---Client-Coverage--Xtrackers---Private-Wealth-Sales----Hong-Kong-SAR_R0445556-1","ty":"实习","ind":"银行","tags":["金融","银行业务","销售商务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-4922eb0ba8","co":"永明 Sun Life","ti":"Actuarial Internship 2027","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://sunlife.wd3.myworkdayjobs.com/Experienced-Jobs/job/Hunghom-Kowloon-Hong-Kong/Actuarial-Internship-2027_JR00120885","ty":"实习","ind":"保险","tags":["保险精算","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-ee14b69ca2","co":"永明 Sun Life","ti":"Finance Intern (Distribution Compensation Team)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://sunlife.wd3.myworkdayjobs.com/Experienced-Jobs/job/Hunghom-Kowloon-Hong-Kong/Finance-Intern--Distribution-Compensation-Team-_JR00129434-1","ty":"实习","ind":"保险","tags":["保险精算","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-edbff62578","co":"永明 Sun Life","ti":"Finance Intern (Jan - Jun 2027)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://sunlife.wd3.myworkdayjobs.com/Experienced-Jobs/job/Hunghom-Kowloon-Hong-Kong/Finance-Intern--Jan---Jun-2027-_JR00128213","ty":"实习","ind":"保险","tags":["保险精算","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-7c6e55ebda","co":"永明 Sun Life","ti":"Hong Kong Actuarial Internship 2026","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://sunlife.wd3.myworkdayjobs.com/Experienced-Jobs/job/Hunghom-Kowloon-Hong-Kong/Hong-Kong-Actuarial-Internship-2026_JR00108869","ty":"实习","ind":"保险","tags":["保险精算","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-941f0fd6ab","co":"永明 Sun Life","ti":"Risk Management Intern (Jul - Dec 2027 Placement)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://sunlife.wd3.myworkdayjobs.com/Experienced-Jobs/job/Hunghom-Kowloon-Hong-Kong/Risk-Management-Intern--Jul---Dec-2027-Placement-_JR00121344","ty":"实习","ind":"保险","tags":["保险精算","金融","风控合规"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-8128d547d3","co":"中金 CICC","ti":"Project Intern - Business Development","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=863dd0a4-95b0-412c-93a3-2dc8268139f0","ty":"实习","ind":"证券","tags":["金融","销售商务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-81bdd85087","co":"中金 CICC","ti":"Project Intern - Derivatives Product(J17164)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=0c3fd475-60b5-4c4f-942e-40afa2e45acc","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-adb2bce7e1","co":"中金 CICC","ti":"Project Intern - Derivatives Trading","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=69074f9f-b248-47dc-8088-7fc2188d38bf","ty":"实习","ind":"证券","tags":["金融","销售交易"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-3800462c3a","co":"中金 CICC","ti":"Project Intern - HRBP team(J19305)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=7a337dc3-699a-4fed-bcd9-5ded4d897120","ty":"实习","ind":"证券","tags":["人力资源","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-e5e93ef5c0","co":"中金 CICC","ti":"Project Intern - HRSSC(J15481)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=fdcba9f8-84be-4631-ae27-d9ec62f97d35","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-5317011b8d","co":"中金 CICC","ti":"Project Intern - International Firm Office(J16295)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=530092b3-a12e-4218-b5d8-dfb54b64b955","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-d5121e8bf6","co":"中金 CICC","ti":"Project Intern - Internationalization Team(J20018)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=ea701732-3834-48e2-90b7-529d1c80894f","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-553f1e2e2b","co":"中金 CICC","ti":"Project Intern - OTC Derivatives(J20017)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=2911ddca-f363-4b4a-a4b5-927fb0942672","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-3cb4d19bac","co":"中金 CICC","ti":"Project Intern – Equity Business(J17698)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=133a75b7-10e4-4dc8-9b0a-84e1cdadc883","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-6ecf7525ff","co":"中金 CICC","ti":"Project Intern – HR C&B Intern(J18823)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=e66495b4-efbc-4ef2-96c7-981cddb5633a","ty":"实习","ind":"证券","tags":["人力资源","金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-816e2071ca","co":"中金 CICC","ti":"Project Intern, Corporate Solution (CS) Team(J20010)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=54f92c71-b3b5-4a83-b0b5-6aeb1861baf0","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-49f9f2680f","co":"中金 CICC","ti":"Project Intern- Debt Financing Business(J17491)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=5e3db720-0986-4ac9-b4ec-274e0c507faf","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-34384241f2","co":"中金 CICC","ti":"Project Intern- Equity Financing Business(J16189)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=3ea53a79-a11b-410a-bb2d-8019aab18d59","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-cb2cfe8bf7","co":"中金 CICC","ti":"Project Intern- Equity Financing Business(J18597)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=44e8b7b1-0bb3-4b02-8cf1-c465a59cde73","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-161c48374e","co":"中金 CICC","ti":"Project Intern-Business Development(J19835)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=a525697d-33fd-47eb-a17d-01c73419e524","ty":"实习","ind":"证券","tags":["金融","销售商务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-dd0c516a19","co":"中金 CICC","ti":"Project Intern-Project Management Support(J19272)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=3abf69a9-ac37-48c3-ae75-cbe8412daf4b","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-bdf784ef0d","co":"中金 CICC","ti":"Project Intern_Compliance team(J19369)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=fcd4e172-0134-4f3f-8d89-a907cc5e6799","ty":"实习","ind":"证券","tags":["金融","风控合规"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-3678b5a2b1","co":"中金 CICC","ti":"家办及企业家综合解决方案实习生(J16221)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=4e41557a-46de-4270-8a59-39e2a75bb105","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-5fa189358d","co":"中金 CICC","ti":"项目实习生-产品实习生(J19312)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=33624f60-096b-41d3-a9d4-aa7d4f1399bf","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-701f7b5ad5","co":"中金 CICC","ti":"项目实习生-全球外汇团队-海外组(J19788)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=a737d8b5-e96d-4cee-8bc6-e603ca2b269d","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-54e702345a","co":"中金 CICC","ti":"项目实习生-国际组-个股研究(J19326)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=d8fb6141-4e56-4f7c-993d-382451ac7072","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-5ed2e0b50c","co":"中金 CICC","ti":"项目实习生-国际组-行业方向(J19328)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=965c8c70-7fa7-4256-ae08-9f833674e14c","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-92da90f6ad","co":"中金 CICC","ti":"项目实习生-基础材料与工程组(J19595)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=413e8ffb-9327-42e0-a9c7-b72401d7491d","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-ceb10e33d9","co":"中金 CICC","ti":"项目实习生-海外多资产交易组(J20038)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=bdbcfc86-5f74-4268-90fd-c16dcd9199a3","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-902a05b3db","co":"中金 CICC","ti":"项目实习生-运维实习生(J19738)","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://cicc.zhiye.com/custom/campusxq?jc=2&hideMenu=1&jobAdId=3d04e84c-7f4e-467a-adf1-a5281c789f58","ty":"实习","ind":"证券","tags":["金融"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-cfa1afcca7","co":"普华永道 PwC","ti":"Assurance - Core Assurance - HK & Macau Winter Intern","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/66f39fd2-038a-41d5-aeeb-e95ef002c5a5","ty":"实习","ind":"会计师事务所","tags":["审计税务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-045dcbfeac","co":"普华永道 PwC","ti":"Assurance - Core Assurance - HK Apprenticeship Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/f9943a7a-fa6c-42cc-a094-26c91f12f741","ty":"校招","ind":"会计师事务所","tags":["审计税务"],"at":"2026-12-26","sc":60,"note":"","f":["粤语"]},{"id":"w-486429397e","co":"普华永道 PwC","ti":"Assurance - Core Assurance Associate - HK & Macau CSI","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/b6aa43b8-6d0d-487f-b815-75d2d9177b0f","ty":"校招","ind":"会计师事务所","tags":["审计税务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-480b0700b2","co":"普华永道 PwC","ti":"Assurance - Core Assurance Associate - HK & Macau Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/b4adcff3-26b8-4901-8756-189dfe76b59f","ty":"校招","ind":"会计师事务所","tags":["审计税务","管培"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-cfb449abe7","co":"普华永道 PwC","ti":"Assurance - Digital Assurance - HK Winter Intern","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/0549dfef-6502-421d-9574-c424be0ca8be","ty":"实习","ind":"会计师事务所","tags":["审计税务","金融科技"],"at":"2026-12-26","sc":60,"note":"","f":["粤语"]},{"id":"w-b6c53763e6","co":"普华永道 PwC","ti":"Assurance - Digital Assurance Associate - HK CSI","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/34e8fa57-895c-48ec-bc9b-254dcd2d4127","ty":"校招","ind":"会计师事务所","tags":["审计税务","金融科技"],"at":"2026-12-26","sc":60,"note":"","f":["粤语"]},{"id":"w-ffe6e98bf2","co":"普华永道 PwC","ti":"Assurance - Digital Assurance Associate - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/b7694509-752b-433d-8634-755044bfed84","ty":"校招","ind":"会计师事务所","tags":["审计税务","管培","金融科技"],"at":"2026-12-26","sc":60,"note":"","f":["粤语"]},{"id":"w-491b1e5b40","co":"普华永道 PwC","ti":"Consulting - Actuarial Consulting - HK Winter Placement","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/4cd1df51-c73e-4d79-9a02-509721e4e9ed","ty":"实习","ind":"会计师事务所","tags":["保险精算","咨询","审计税务"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-60e29437a8","co":"普华永道 PwC","ti":"Consulting - Actuarial Consulting Associate - HK CSI","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/aadb7248-1a76-46d9-8064-1961df7b58ee","ty":"校招","ind":"会计师事务所","tags":["保险精算","咨询","审计税务"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-8fd8395581","co":"普华永道 PwC","ti":"Consulting - Actuarial Consulting Associate - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/ccb991a7-57fb-4b4d-9000-2f2e7585c0bc","ty":"校招","ind":"会计师事务所","tags":["保险精算","咨询","审计税务","管培"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-648ae3a1d7","co":"普华永道 PwC","ti":"Consulting - Cloud Engineering, Data & AI Consulting (including Cloud and Emerging Tech, etc.）- HK Winter Placement","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/511e7505-9a92-460e-bd24-a57993505108","ty":"实习","ind":"会计师事务所","tags":["咨询","审计税务"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-13ead85260","co":"普华永道 PwC","ti":"Consulting - Cloud Engineering, Data & AI Consulting Associate - HK CSI","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/f11c3a20-24b4-434c-9224-19269dcf3261","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-ee0af456fe","co":"普华永道 PwC","ti":"Consulting - Cloud Engineering, Data & AI Consulting Associate - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/2475d9fd-284b-4a85-a7db-0facc880e563","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","管培"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-1f2a3c854e","co":"普华永道 PwC","ti":"Consulting - Cyber, Data & Tech Risk Consulting - HK Winter Placement","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/540fb6ec-9cbd-4857-9438-e39f5d303437","ty":"实习","ind":"会计师事务所","tags":["咨询","审计税务","风控合规"],"at":"2026-12-26","sc":60,"note":"","f":["粤语"]},{"id":"w-541ea44515","co":"普华永道 PwC","ti":"Consulting - Cyber, Data & Tech Risk Consulting Associate - HK CSI","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/f044e401-ca16-40aa-a7b0-8b8c92b67d26","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","风控合规"],"at":"2026-12-26","sc":60,"note":"","f":["粤语"]},{"id":"w-f67f7abbb8","co":"普华永道 PwC","ti":"Consulting - Cyber, Data & Tech Risk Consulting Associate - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/56ebb426-7901-48ce-8e04-915e08bf64e0","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","管培","风控合规"],"at":"2026-12-26","sc":60,"note":"","f":["粤语"]},{"id":"w-c60838a212","co":"普华永道 PwC","ti":"Consulting - Financial Services Risk & Regulatory Consulting (Financial risk management, Risk & Valuation modelling, Capital management, Regulatory compliance advisory, AML/FCC, etc.) - HK Winter Placement","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/9f597f0e-3091-48e8-bed4-07893fc8787a","ty":"实习","ind":"会计师事务所","tags":["咨询","审计税务","风控合规"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-a0a34fb340","co":"普华永道 PwC","ti":"Consulting - Financial Services Risk & Regulatory Consulting Associate (Financial risk management, Risk & Valuation modelling, Capital management, Regulatory compliance advisory, AML/FCC, etc) - HK CSI","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/cbaf10e4-2c18-4231-9488-631b26294fdb","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","风控合规"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-f0f0564022","co":"普华永道 PwC","ti":"Consulting - Financial Services Risk & Regulatory Consulting Associate (Financial risk management, Risk & Valuation modelling, Capital management, Regulatory compliance advisory, AML/FCC, etc) - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/e9c9227e-f487-4586-b1df-5b49f66d7401","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","管培","风控合规"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-81fa2d1f17","co":"普华永道 PwC","ti":"Consulting - Governance, Risk, Compliance (GRC) Technology Consulting Associate - HK CSI","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/233ec47d-546c-4999-bddd-119a4d5c43b4","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","风控合规"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-17dc1387a7","co":"普华永道 PwC","ti":"Consulting - Governance, Risk, Compliance (GRC) Technology Consulting Associate - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/606f35c0-5399-4cd9-8de2-e6aa1dd1acfe","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","管培","风控合规"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-b67ebe850d","co":"普华永道 PwC","ti":"Consulting - Governance, Risk, Compliance (GRC) Technology Consulting- HK Winter Placement","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/249b2c98-5cf9-4c87-bdce-c78ac372670a","ty":"实习","ind":"会计师事务所","tags":["咨询","审计税务","风控合规"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-dc9a1ae566","co":"普华永道 PwC","ti":"Consulting - Management Consulting (Including Strategy & Business Operations, Finance Transformation, Workforce Transformation, etc.) - HK Winter Placement","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/43cb4891-f5f4-4a4e-885e-70e5f53f5f4e","ty":"实习","ind":"会计师事务所","tags":["咨询","审计税务","战略投资","运营","金融科技"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-ecd883f89b","co":"普华永道 PwC","ti":"Consulting - Management Consulting Associate (Including Strategy & Business Operations, Finance Transformation, Workforce Transformation, etc) - HK CSI","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/6137afd6-bc13-4a43-bbf0-33f344596d2a","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","战略投资","运营","金融科技"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-95aebaaea8","co":"普华永道 PwC","ti":"Consulting - Management Consulting Associate (Including Strategy & Business Operations, Finance Transformation, Workforce Transformation, etc) - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/117ef30a-ba9e-4f50-b08d-c6748c493e33","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","战略投资","管培","运营","金融科技"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-20cc299a24","co":"普华永道 PwC","ti":"Consulting - Sustainability Consulting Associate - HK CSI","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/bd8a95e8-6fa8-4075-8682-262268359503","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务"],"at":"2026-12-26","sc":60,"note":"","f":["粤语"]},{"id":"w-77a6c53dcb","co":"普华永道 PwC","ti":"Consulting - Sustainability Consulting Associate - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/66048e6a-6d78-4bbd-8697-0e966d7ef3cc","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","管培"],"at":"2026-12-26","sc":60,"note":"","f":["粤语"]},{"id":"w-82630a0b43","co":"普华永道 PwC","ti":"Consulting - Technology Transformation Consulting (including CRM system, Finance and ERP/EPM system, Workforce Technology Transformation, etc.) - HK Winter Placement","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/4e322c9f-d82c-45e0-aef4-1c57e05e2e53","ty":"实习","ind":"会计师事务所","tags":["咨询","审计税务","金融科技"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-8d100b57db","co":"普华永道 PwC","ti":"Consulting - Technology Transformation Consulting Associate (including CRM system, Finance and ERP/EPM system, Workforce Technology Transformation, etc) - HK CSI","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/dd40f7a9-aef2-4503-93cd-4c7017fe8973","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","金融科技"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-138facf63a","co":"普华永道 PwC","ti":"Consulting - Technology Transformation Consulting Associate (including CRM system, Finance and ERP/EPM system, Workforce Technology Transformation, etc) - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/b8075130-4947-4085-8f25-681c24185695","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","管培","金融科技"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-4c9578ac6c","co":"普华永道 PwC","ti":"Deals - Edge - HK Winter Intern","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/1fd5cafb-a3f1-4c2b-b721-6154683a9401","ty":"实习","ind":"会计师事务所","tags":["审计税务"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-de46b94c6c","co":"普华永道 PwC","ti":"Deals - Edge - The PwC Graduate Programme for Asia Pacific Associate - HK CSI","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/40ae95ae-4d8e-463c-ba7f-032b6dcb936e","ty":"校招","ind":"会计师事务所","tags":["审计税务","管培"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-7cde290cdd","co":"普华永道 PwC","ti":"Deals - Edge - The PwC Graduate Programme for Asia Pacific Associate - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/bdbc2824-3269-4e42-b8c7-3fe59cd7591c","ty":"校招","ind":"会计师事务所","tags":["审计税务","管培"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-fca6ef0531","co":"普华永道 PwC","ti":"Deals - Forensic Services - HK Winter Intern","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/5b00d8c7-eb3b-4774-a25c-555bc53409b0","ty":"实习","ind":"会计师事务所","tags":["审计税务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-451bd33db4","co":"普华永道 PwC","ti":"Deals - Forensic Services Associate - HK CSI","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/c01bdd36-d494-4b0c-8611-ad4843ff1f45","ty":"校招","ind":"会计师事务所","tags":["审计税务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-c155863c72","co":"普华永道 PwC","ti":"Deals - Forensic Services Associate - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/62fb54ff-7445-4918-8265-2a7fbe6a7362","ty":"校招","ind":"会计师事务所","tags":["审计税务","管培"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-1a6532c633","co":"普华永道 PwC","ti":"Firmwide Corporate Services - Corporate Sustainability - HK Summer Intern","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/75c3875a-2260-4f0f-85fb-dd5148461a1b","ty":"实习","ind":"会计师事务所","tags":["审计税务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-e017766cd2","co":"普华永道 PwC","ti":"Firmwide Corporate Services - Human Resources - Campus Recruitment - HK Winter Intern","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/8cd70a4d-1b9f-4fb3-8b7e-ff60434a8d80","ty":"实习","ind":"会计师事务所","tags":["人力资源","审计税务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-80dc8f101d","co":"普华永道 PwC","ti":"Firmwide Corporate Services - IT Department - HK Winter Intern","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/b7613ca0-6c43-4409-b817-508bc498506a","ty":"实习","ind":"会计师事务所","tags":["审计税务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-c7d620950a","co":"普华永道 PwC","ti":"Tax - Accounting & Payroll Services Associate - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/589705a4-2776-4869-9c26-418987a950fc","ty":"校招","ind":"会计师事务所","tags":["审计税务","管培","财务会计"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-139d50a62a","co":"普华永道 PwC","ti":"Tax - Company Secretarial Services Associate - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/114f854d-bc82-4658-9b3d-1a13bc5d3c3d","ty":"校招","ind":"会计师事务所","tags":["审计税务","管培"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-48aebb1fb7","co":"普华永道 PwC","ti":"Tax - People & Organisation Services Associate - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/c171cab4-5483-4ed7-9acc-d338ac02ee29","ty":"校招","ind":"会计师事务所","tags":["审计税务","管培"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-4d7bda06a8","co":"普华永道 PwC","ti":"Tax - Private Client Services Associate - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/a06a4543-4b9c-4b01-9ff6-da6d63a0a723","ty":"校招","ind":"会计师事务所","tags":["审计税务","管培"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-a499a53afe","co":"普华永道 PwC","ti":"Tax - Tax and Business Advisory - HK Winter Intern","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/81037970-9197-404e-b591-3196a09b9679","ty":"实习","ind":"会计师事务所","tags":["咨询","审计税务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-a720632688","co":"普华永道 PwC","ti":"Tax - Tax and Business Advisory Associate - HK CSI","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/e6f31025-baec-46ee-af9c-0a63dd5de188","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-8237e814c7","co":"普华永道 PwC","ti":"Tax - Tax and Business Advisory Associate - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/e264a14e-84b1-49c2-86e1-e1168804fd1e","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","管培"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-d505a8ac40","co":"普华永道 PwC","ti":"Tax - Technology Associate - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/b6df89d8-d9f5-4e3d-ab4e-fe52c2f18a18","ty":"校招","ind":"会计师事务所","tags":["审计税务","管培"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-eca75d9587","co":"普华永道 PwC","ti":"Tax - Transfer Pricing Associate - HK CSI","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/85b428d8-4098-4a7b-9993-0c4e2c2cc1ae","ty":"校招","ind":"会计师事务所","tags":["审计税务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-bbdf32a717","co":"普华永道 PwC","ti":"Tax - Transfer Pricing Associate - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/6fbfdd8b-cc84-480b-b03e-ed536281e0c8","ty":"校招","ind":"会计师事务所","tags":["审计税务","管培"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-3e8e4826be","co":"普华永道 PwC","ti":"Tax - US Tax Consulting Associate - HK CSI","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/2e65711b-9cb6-48ca-a681-9da615056139","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-4318fe4448","co":"普华永道 PwC","ti":"Tax - US Tax Consulting Associate - HK Graduate Programme","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/pwc/148260#/job/bd24a292-1bcd-4733-a41f-adbfb92b2b16","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","管培"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-f432071ef4","co":"毕马威 KPMG","ti":"26/27 Advisory-Technology-Cybersecurity & Technology Risk-Hong Kong","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/kpmg/74217#/job/d94beceb-55a6-4764-bb7e-06d732664f53","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","金融科技","风控合规"],"at":"2026-12-26","sc":60,"note":"","f":["粤语加分"]},{"id":"w-e5bd4cb0ea","co":"毕马威 KPMG","ti":"26/27 Advisory-Technology-Strategy and Delivery-Hong Kong","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/kpmg/74217#/job/2f54bbdf-a1f9-453b-be64-78bc552058d3","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","战略投资"],"at":"2026-12-26","sc":60,"note":"","f":["永居"]},{"id":"w-49d3018669","co":"毕马威 KPMG","ti":"26/27 Advisory-Transactions-Deal Strategy-Hong Kong","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/kpmg/74217#/job/8da22deb-a205-430a-82ac-f92adca3b0c5","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","战略投资"],"at":"2026-12-26","sc":60,"note":"","f":["永居"]},{"id":"w-6876e73de8","co":"毕马威 KPMG","ti":"26/27 Advisory-Transactions-Mergers&Acquisitions-Hong Kong","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/kpmg/74217#/job/f009ac1b-2bd6-481f-b3c4-dac7d5cda4ba","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","投行"],"at":"2026-12-26","sc":60,"note":"","f":["永居","粤语加分"]},{"id":"w-422a93647d","co":"毕马威 KPMG","ti":"26/27 Advisory-Transactions-Transaction Services-Hong Kong","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/kpmg/74217#/job/6174a11f-6258-4346-b3c7-f3b517a1c825","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务"],"at":"2026-12-26","sc":60,"note":"","f":["永居"]},{"id":"w-e01baa8bd8","co":"毕马威 KPMG","ti":"26/27 Advisory-Transformation Financial Services-Hong Kong","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/kpmg/74217#/job/6e3bb226-4dba-4c1b-98ed-1be672c8a037","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","金融科技"],"at":"2026-12-26","sc":60,"note":"","f":["永居"]},{"id":"w-bf32a15452","co":"毕马威 KPMG","ti":"26/27 Advisory-Transformation-Environmental, Social and Governance (ESG)- Hong Kong","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/kpmg/74217#/job/ce98a3b2-909d-449c-b4de-099b7cb6120b","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","金融科技"],"at":"2026-12-26","sc":60,"note":"","f":[]},{"id":"w-5ccfe3e6ea","co":"毕马威 KPMG","ti":"26/27 Advisory-Transformation-Government-Hong Kong","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/kpmg/74217#/job/32f557b3-bc2e-4c82-be26-5ec50bb7051b","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","金融科技"],"at":"2026-12-26","sc":60,"note":"","f":["永居","粤语"]},{"id":"w-e684c4440d","co":"毕马威 KPMG","ti":"26/27 Advisory-Trusted-Actuarial Service-Hong Kong","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/kpmg/74217#/job/e81004da-95ff-4f08-990e-fe3d9a2f2902","ty":"校招","ind":"会计师事务所","tags":["保险精算","咨询","审计税务"],"at":"2026-12-26","sc":60,"note":"","f":["永居","粤语加分"]},{"id":"w-9664a90cc4","co":"毕马威 KPMG","ti":"26/27 Advisory-Trusted-Financial Risk Management-Hong Kong","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/kpmg/74217#/job/25a9f488-7ce8-4bc9-bf6a-469563945bf1","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","风控合规"],"at":"2026-12-26","sc":60,"note":"","f":["永居","粤语"]},{"id":"w-e5979941d3","co":"毕马威 KPMG","ti":"26/27 Advisory-Trusted-Forensic-Hong Kong","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/kpmg/74217#/job/3ac9573d-54b3-44d2-8c0f-e0713e3395bc","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务"],"at":"2026-12-26","sc":60,"note":"","f":["永居","粤语加分"]},{"id":"w-8641887c99","co":"毕马威 KPMG","ti":"26/27 Advisory-Trusted-Governance, Risk & Compliance Services-Hong Kong","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/kpmg/74217#/job/90333617-7024-4eea-b5fb-19b752d930d8","ty":"校招","ind":"会计师事务所","tags":["咨询","审计税务","风控合规"],"at":"2026-12-26","sc":60,"note":"","f":["永居"]},{"id":"w-d41d88c56a","co":"毕马威 KPMG","ti":"26/27 Audit-ESG-Hong Kong","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/kpmg/74217#/job/806bea36-4f87-4642-9a91-651bf993bde5","ty":"校招","ind":"会计师事务所","tags":["审计税务"],"at":"2026-12-26","sc":60,"note":"","f":["永居"]},{"id":"w-11feae8baf","co":"毕马威 KPMG","ti":"26/27 Audit-Hong Kong","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/kpmg/74217#/job/650addd8-6896-4067-bd67-71cc546cc0e3","ty":"校招","ind":"会计师事务所","tags":["审计税务"],"at":"2026-12-26","sc":60,"note":"","f":["永居","粤语"]},{"id":"w-1a569f1e4f","co":"毕马威 KPMG","ti":"26/27 IT Audit-Hong Kong","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/kpmg/74217#/job/fe5860f6-1f38-42b7-9489-e3de838e7de3","ty":"校招","ind":"会计师事务所","tags":["审计税务","金融科技"],"at":"2026-12-26","sc":60,"note":"","f":["永居","粤语"]},{"id":"w-1efa7faa03","co":"毕马威 KPMG","ti":"26/27 Tax-Hong Kong","ci":"香港","dl":"","dt":"官网未列截止日","u":"https://app.mokahr.com/campus-recruitment/kpmg/74217#/job/99891883-4830-4912-bf55-8dc880d7d914","ty":"校招","ind":"会计师事务所","tags":["审计税务"],"at":"2026-12-26","sc":60,"note":"","f":["永居","粤语"]}],"hk_date":"2026-12-26"}</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("D").textContent);
+// 大陆的校招总表：每次由你的浏览器直接去原作者那里读，本站不存、不转发。第二个是同一份文件的公共加速地址
+const SHEET = ["https://raw.githubusercontent.com/HU-eun/campus-recruitment/main/data/jobs.json",
+               "https://cdn.jsdelivr.net/gh/HU-eun/campus-recruitment@main/data/jobs.json"];
+const GRAD = "2027届", MAX_AGE = 120, HK_MAX_CITIES = 3, URGENT = 3, LOOKAHEAD = 14, STALE = 45, REPEAT = 3;
+const GROUPS = [["不挑专业", ["管培"]],
+  ["金融", ["银行业务","投行","销售交易","研究","资管财富","风控合规","保险精算","金融科技"]],
+  ["会计、咨询", ["审计税务","财务会计","咨询","战略投资"]],
+  ["市场、运营", ["市场品牌","销售商务","运营","产品"]],
+  ["数据、职能", ["数据分析","人力资源","供应链","行政综合"]]];
+const CITIES = ["深圳","广州","上海","北京","杭州","成都","南京","苏州","武汉"];
+const AIS = [["豆包","https://www.doubao.com/chat/"],["Kimi","https://www.kimi.com/"],["DeepSeek","https://chat.deepseek.com/"],["ChatGPT","https://chatgpt.com/"]];
+
+/* ───── 小工具 ───── */
+const $ = q => document.querySelector(q);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const iso = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const today = () => iso(new Date());
+const dayNo = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+const daysTo = s => dayNo(s) - dayNo(today());
+const list = v => (Array.isArray(v) ? v : [v]).map(x => String(x == null ? "" : x).replace(/^[\s\u200b]+|[\s\u200b]+$/g, "")).filter(Boolean);
+const one = s => String(s == null ? "" : s).split(/\s+/).filter(Boolean).join(" ");
+function parseDay(t) {
+  const m = /(20\d\d)\s*[-./年]\s*(\d{1,2})\s*[-./月]\s*(\d{1,2})/.exec(t || "");
+  if (!m) return "";
+  const d = new Date(+m[1], m[2] - 1, +m[3]);
+  return d.getMonth() === m[2] - 1 && d.getDate() === +m[3] ? iso(d) : "";
+}
+let toastT;
+function toast(s) { const t = $("#toast"); t.textContent = s; t.className = "on"; clearTimeout(toastT); toastT = setTimeout(() => t.className = "", 2200); }
+
+/* ───── 记录：只存在这台设备的浏览器里 ───── */
+const KEY = "job-digest-web";
+const S = Object.assign({ready:false, dirs:[], cities:["深圳","广州","上海"], hk:true, yue:true, intern:false, nh:3, nc:3,
+                         done:{}, skip:{}, shown:{}, today:null}, read(KEY));
+function read(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }
+let canSave = true;
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { canSave = false; } }
+const wantKey = () => JSON.stringify([S.dirs, S.cities, S.hk, S.yue, S.intern]);
+
+/* ───── 筛选规则：跟电脑版 tools/pool.py、import_campus.py 一致（tests/test_web.py 会逐条对） ───── */
+const kwCache = new Map();
+function kw(text, kws) {
+  if (!text || !kws || !kws.length) return false;
+  let c = kwCache.get(kws);
+  if (!c) {
+    const ks = kws.map(k => (k || "").trim()).filter(Boolean), asc = k => /^[\x00-\x7f]*$/.test(k);
+    const en = ks.filter(asc).map(k => k.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (k.length <= 3 ? "(?![a-z0-9])" : ""));
+    c = {zh: ks.filter(k => !asc(k)), en: en.length ? new RegExp("(?:^|[^a-z0-9])(?:" + en.join("|") + ")") : null};
+    kwCache.set(kws, c);
+  }
+  return c.zh.some(k => text.includes(k)) || !!(c.en && c.en.test(text.toLowerCase()));
+}
+function dirHit(r, name, tags) {
+  const d = D.presets[name];
+  if (kw(r.ti, d.exclude_title)) return false;
+  if (tags.includes(name)) return true;
+  return kw(r.ti, d.title) || kw(r.ind, d.industry) || kw(r.co, d.company);
+}
+function autoTags(r) {
+  const t = Object.keys(D.presets).filter(n => dirHit(r, n, []));
+  if (kw(r.ind, D.fin) || kw(r.co, D.fin)) t.push("金融");
+  return t;
+}
+function splitJobs(title) {
+  title = (title || "").split(/专业不限|不限专业/)[0];
+  let seg = title.split(/[、，,；;\n]+/).map(x => x.trim()).filter(Boolean);
+  if (seg.length < 3) {
+    seg = title.split(/\s+/).filter(Boolean);
+    if (seg.length < 3 || !seg.every(x => /[一-鿿]/.test(x))) return [];
+  }
+  return seg;
+}
+function match(r, excl) {
+  const hit = S.dirs;
+  if (!kw(r.ti, excl)) return hit.filter(n => dirHit(r, n, r.tags));
+  // 一条公告列了好几个岗位：排除词只去掉它自己那个，剩下的还对口就留着
+  const left = splitJobs(r.ti).filter(x => !kw(x, excl));
+  if (!left.length) return [];
+  const q = Object.assign({}, r, {ti: left.join("、")}), tags = autoTags(q);
+  return tags.some(t => t !== "金融") ? hit.filter(n => dirHit(q, n, tags)) : [];
+}
+function convert(jobs) {
+  const out = [], seen = new Set(), now = today();
+  jobs = jobs.filter(j => j && j["公司名称"]).map(j => [parseDay(j["更新时间"]), j]).sort((a, b) => a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0);
+  for (const [upd, j] of jobs) {
+    const co = one(j["公司名称"]), ti = one(j["招聘岗位"]), tg = list(j["招聘对象"]), batch = list(j["批次"]), ci = list(j["工作地点"]);
+    if (!co || !ti || !tg.includes(GRAD)) continue;
+    const dl = parseDay(j["截止时间"]), age = upd ? dayNo(now) - dayNo(upd) : 999;
+    if (dl ? dl < now : age > MAX_AGE) continue;
+    const id = "c|" + co + "|" + ti.slice(0, 80) + "|" + batch.join("/");
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const how = String(j["投递方式"] || "").trim(), find = s => (/https?:\/\/[^\s"'<>，。；、）)\]}]+/.exec(s) || [""])[0];
+    const link = find(how), notice = find(String(j["官方公告"] || "")), exam = list(j["是否需要笔试"]);
+    const r = {id, co, ti, ci: ci.join(" / "), dl, dt: one(j["截止时间"]), u: link || notice, n2: link && notice !== link ? notice : "",
+      ty: batch.length && batch.every(b => b.includes("实习")) ? "实习" : "校招", ind: list(j["行业大类"]).join("/"),
+      at: upd, sc: 50 + Math.max(0, 30 - age), note: [exam.length ? "笔试：" + exam.join("/") : "", how && !link ? "投递：" + how.slice(0, 40) : ""].filter(Boolean).join(" · "),
+      f: [], k: ci.includes("香港") && ci.length <= HK_MAX_CITIES ? "hk" : "cn"};
+    r.tags = autoTags(r);
+    out.push(r);
+  }
+  return out;
+}
+/* 公告里列了一大串岗位时，挑出跟你方向对得上的那几个 */
+function focus(r) {
+  const seg = splitJobs(r.ti), ex = r.k === "hk" ? D.ex_hk : D.ex_cn;
+  if (seg.length < 5) return null;
+  const hit = seg.filter(x => !kw(x, ex) && S.dirs.some(n => !kw(x, D.presets[n].exclude_title) && kw(x, D.presets[n].title)));
+  return hit.length && hit.length < seg.length ? {hit, n: seg.length} : null;
+}
+const norm = t => (t || "").replace(/[^\p{L}\p{N}_]+/gu, "").toLowerCase();
+/* 你的方向、城市对得上的岗位（不管投没投过） */
+function wanted(rows) {
+  const out = [], seen = new Set(), now = today();
+  for (const r of rows) {
+    if (r.k === "hk" ? !S.hk : !S.cities.some(c => r.ci.includes(c))) continue;
+    if (r.ty !== "校招" && !S.intern) continue;
+    if (r.dl && r.dl < now) continue;
+    if (r.k === "hk" && !S.yue && r.f.includes("粤语")) continue;
+    const key = r.co + "|" + norm(r.ti);
+    if (seen.has(key)) continue;
+    if (!match(r, r.k === "hk" ? D.ex_hk : D.ex_cn).length) continue;
+    seen.add(key); out.push(r);
+  }
+  return out;
+}
+const isStale = r => !r.dl && r.at && dayNo(today()) - dayNo(r.at) >= STALE;
+function rank(rows) {
+  const now = today(), fixed = rows.filter(r => r.dl).sort((a, b) => a.dl < b.dl ? -1 : a.dl > b.dl ? 1 : b.sc - a.sc);
+  const roll = rows.filter(r => !r.dl).map(r => ({r, st: isStale(r), n: Math.floor((S.shown[r.id] || []).filter(d => d < now).length / REPEAT)}));
+  roll.forEach(x => x.n += x.st ? 2 : 0);
+  roll.sort((a, b) => a.n - b.n || b.r.sc - a.r.sc);
+  const nth = {};
+  roll.forEach(x => { const c = x.r.co.replace(/[\s()（）]/g, "").toLowerCase(); nth[c] = c in nth ? nth[c] + 1 : 0; x.n += nth[c]; });
+  roll.sort((a, b) => a.n - b.n || a.st - b.st || b.r.sc - a.r.sc);
+  const near = fixed.filter(r => daysTo(r.dl) <= LOOKAHEAD), far = fixed.filter(r => daysTo(r.dl) > LOOKAHEAD);
+  return near.concat(roll.map(x => x.r), far);
+}
+
+/* ───── 数据 ───── */
+let POOL = null, INFO = {upd: "", err: ""}, FULL = null;
+const CACHE = KEY + "-rows";
+async function get(u) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 60000);
+  try { const r = await fetch(u, {signal: c.signal}); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(t); }
+}
+function sheet() {          // 先连第一个；5 秒还没好就同时连第二个，谁先到用谁
+  return new Promise((ok, no) => {
+    let left = SHEET.length, started = 1;
+    const go = i => get(SHEET[i]).then(ok, () => { if (--left === 0) no(new Error("net")); else if (started < SHEET.length) go(started++); });
+    go(0);
+    setTimeout(() => { if (started < SHEET.length && left > 0) go(started++); }, 5000);
+  });
+}
+async function load() {
+  const hk = D.hk.map(r => Object.assign({k: "hk"}, r)), c = read(CACHE);
+  if (!FULL && c.day === today() && c.key === wantKey()) { POOL = c.rows; INFO = {upd: c.upd, err: ""}; return; }
+  INFO.err = "";
+  if (!FULL) {
+    try {
+      const j = await sheet();
+      if (!Array.isArray(j) || !j.some(x => x && x["公司名称"] && x["招聘岗位"])) throw new Error("fmt");
+      FULL = convert(j);
+      INFO.upd = j.reduce((a, x) => { const d = parseDay(x["更新时间"]); return d > a ? d : a; }, "");
+    } catch (e) {
+      INFO.err = e.message === "fmt" ? "大陆校招表的格式变了，暂时读不了。" : "大陆校招表没下载下来（网络连不上 GitHub）。";
+      const old = c.key === wantKey() ? c.rows.filter(r => r.id[0] === "c") : [];
+      if (old.length) INFO.err += "先用上次的（" + c.day.slice(5) + "）。";
+      POOL = wanted(hk.concat(old));
+      return;
+    }
+  }
+  POOL = wanted(hk.concat(FULL));
+  try { localStorage.setItem(CACHE, JSON.stringify({day: today(), key: wantKey(), upd: INFO.upd, rows: rank(POOL).slice(0, 1500)})); } catch (e) { /* 存不下就每次重新下载 */ }
+}
+const gone = r => S.done[r.id] || S.skip[r.id];
+function plan() {           // 今天的名单定下来就不变，除非改了方向 / 城市
+  const t = S.today, same = t && t.day === today() && t.key === wantKey() && !(t.part && !INFO.err);
+  if (!same) {
+    const keep = t && t.day === today() ? t.rows.filter(r => S.done[r.id]) : [];
+    S.today = {day: today(), key: wantKey(), part: !!INFO.err, rows: keep};
+  }
+  fill();
+}
+function fill() {
+  const T = S.today, best = rank(POOL.filter(r => !gone(r)));
+  for (const [k, n] of [["hk", S.hk ? S.nh : 0], ["cn", S.cities.length ? S.nc : 0]]) {
+    let have = T.rows.filter(r => r.k === k).length;
+    for (const r of best) {
+      if (have >= n) break;
+      if (r.k !== k || T.rows.some(x => x.id === r.id)) continue;
+      T.rows.push(r); have++;
+      const s = S.shown[r.id] = S.shown[r.id] || [];
+      if (!s.includes(T.day)) s.push(T.day);
+    }
+  }
+  const cut = dayNo(today()) - 60;
+  for (const id in S.shown) { S.shown[id] = S.shown[id].filter(d => dayNo(d) >= cut); if (!S.shown[id].length) delete S.shown[id]; }
+  save();
+}
+
+/* ───── 问 AI：把问题写好，粘到任何一个网页版 AI 就能用 ───── */
+const jobText = r => ["公司：" + r.co, "岗位：" + r.ti.slice(0, 500), "地点：" + r.ci, "截止：" + (r.dl || r.dt || "没写"), r.u ? "链接：" + r.u : ""].filter(Boolean).join("\n");
+const HONEST = "要求：只根据我给的内容和你确定的事实回答；不确定的直接说「不确定」，不要编；招聘要求以公司官网为准。用大白话，别写套话。";
+const RESUME = "【我的简历】\n（把简历文字粘在这里。身份证号、住址这些先删掉）";
+const ASK = {
+  fit: ["适不适合我", r => "我是商科硕士应届生，在看下面这个校招岗位，请帮我判断要不要投。\n\n" + jobText(r) + "\n\n请按这个顺序回答：\n1. 这个岗位平时主要做什么（3 句话以内）\n2. 对照我的简历：哪几点符合，哪几点不够\n3. 投 / 不投 / 可以试试，用一句话说理由\n4. 如果一条公告里有好几个岗位，告诉我该选哪个\n\n" + HONEST + "\n\n" + RESUME],
+  cv: ["帮我改简历", r => "我要投下面这个岗位，请帮我改简历。\n\n" + jobText(r) + "\n\n请这样做：\n1. 先列出这个岗位最看重的 5 点\n2. 逐条告诉我：简历里哪句话该改、改成什么（给出改好的原句）\n3. 只能重新表述我真实做过的事，不许加我没写过的经历和数字；缺数字的地方标「待补」来问我\n\n" + HONEST + "\n\n" + RESUME],
+  letter: ["写求职信", r => "请帮我写一封求职信，投下面这个岗位。\n\n" + jobText(r) + "\n\n要求：\n1. " + (r.k === "hk" ? "英文，250 词左右" : "中文，300 字左右") + "\n2. 第一段说我投什么、为什么是这家；中间用我简历里 2 段真实经历对应岗位要求；最后一段一两句话收尾\n3. 我没写过的经历不许编；关于这家公司，你不确定的事不要写\n\n" + HONEST + "\n\n" + RESUME],
+  prep: ["准备笔试面试", r => "我投了下面这个岗位，请帮我准备笔试和面试。\n\n" + jobText(r) + "\n\n请给我：\n1. 这类岗位的校招一般有哪几轮，每轮考什么\n2. 最可能被问到的 8 个问题，每个配一句回答思路\n3. 然后你当面试官，一次问我一个问题，我回答后你点评，再问下一个\n\n" + HONEST + "\n\n" + RESUME]};
+const askDirs = () => "我是商科硕士应届生，不知道校招该投哪些方向。下面是可以选的方向：\n" + Object.keys(D.presets).join("、") + "\n\n请先问我 5 个问题（专业、实习经历、喜欢做什么、不想做什么、想在哪个城市），一次问完。等我回答后，从上面的方向里挑 3 到 5 个最适合我的，每个用一句话说明这个工作平时做什么、为什么适合我。只能从上面这些里选。";
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* 微信里、老手机上走下面这条 */ }
+  const a = document.createElement("textarea");
+  a.value = text; a.style.cssText = "position:fixed;top:0;left:0;opacity:0"; a.setAttribute("readonly", "");
+  document.body.appendChild(a); a.select(); a.setSelectionRange(0, text.length);
+  let ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  a.remove(); return ok;
+}
+let lastFocus = null;
+function sheetUI(html) {
+  closeSheet(); lastFocus = document.activeElement;
+  const b = document.createElement("div");
+  b.className = "sheet"; b.id = "sheet"; b.setAttribute("role", "dialog"); b.setAttribute("aria-modal", "true");
+  b.innerHTML = "<div>" + html + '<button class="wide" data-a="close">关闭</button></div>';
+  document.body.appendChild(b); b.querySelector("button,a").focus();
+}
+function closeSheet() { const s = $("#sheet"); if (s) { s.remove(); lastFocus && lastFocus.isConnected && lastFocus.focus(); } }
+async function ask(text, needResume) {
+  const ok = await copy(text);
+  sheetUI("<h1>" + (ok ? "问题已复制" : "长按下面的文字复制") + "</h1><p>打开一个 AI，在输入框里长按粘贴" + (needResume ? "，把最后的「我的简历」换成你自己的，再发送" : "，发送") + "。</p>" +
+    '<div class="ais">' + AIS.map(a => '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + a[1] + '">' + a[0] + "</a>").join("") + "</div>" +
+    "<pre>" + esc(text) + "</pre>" + (needResume ? '<p class="mute">简历发给哪个 AI，就等于交给了那家公司，证件号先删掉。AI 说的招聘要求可能不准，以官网为准。</p>' : ""));
+}
+
+/* ───── 日历：不装软件也能收到提醒 ───── */
+const icsEsc = s => String(s).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
+function fold(l) {          // 日历文件一行最多 75 字节，超了要折行
+  const enc = new TextEncoder(); let out = "", cur = "", n = 0;
+  for (const ch of l) { const w = enc.encode(ch).length; if (n + w > 73) { out += cur + "\r\n "; cur = ""; n = 1; } cur += ch; n += w; }
+  return out + cur;
+}
+function ics(events) {
+  const st = new Date().toISOString().replace(/[-:]|\.\d+/g, "");
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//job-digest//web//ZH", "CALSCALE:GREGORIAN"].concat(
+    ...events.map((e, i) => ["BEGIN:VEVENT", "UID:" + Date.now() + "-" + i + "@job-digest", "DTSTAMP:" + st].concat(e.lines,
+      ["SUMMARY:" + icsEsc(e.sum), "DESCRIPTION:" + icsEsc(e.desc), "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(e.sum), "TRIGGER:" + e.alarm, "END:VALARM", "END:VEVENT"])),
+    ["END:VCALENDAR", ""]).map(fold).join("\r\n");
+}
+const dt = s => s.replace(/-/g, "");
+const nextDay = s => { const [y, m, d] = s.split("-").map(Number); return iso(new Date(y, m - 1, d + 1)); };
+const jobEvent = r => ({sum: "截止：" + r.co, desc: r.ti + "\n" + (r.u || ""), alarm: "-PT14H",      // 全天日程往前 14 小时 = 前一天上午 10 点
+  lines: ["DTSTART;VALUE=DATE:" + dt(r.dl), "DTEND;VALUE=DATE:" + dt(nextDay(r.dl))]});
+const dailyEvent = () => ({sum: "看看今天投哪几家", desc: location.protocol === "file:" ? "打开「今日投递」" : location.href.split("#")[0], alarm: "PT0M",
+  lines: ["DTSTART:" + dt(nextDay(today())) + "T100000", "DTEND:" + dt(nextDay(today())) + "T101000", "RRULE:FREQ=DAILY;COUNT=120"]});
+const inWechat = /MicroMessenger/i.test(navigator.userAgent);
+function calendar(events, name) {
+  if (inWechat) return sheetUI("<h1>先换到浏览器里打开</h1><p>微信里不能加日历。点右上角「…」，选「在浏览器打开」，再点一次就行。</p>");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ics(events)], {type: "text/calendar;charset=utf-8"}));
+  a.download = name + ".ics"; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  toast("打开下载的文件，点「添加」就进日历了");
+}
+
+/* ───── 画面 ───── */
+let TAB = "today", OPEN = null, ASKING = null, Q = "", WHERE = "", MORE = 40, BUSY = false;
+function when(r) {
+  if (!r.dl) return ['', /尽快/.test(r.dt) ? "尽快投" : /招满|滚动/.test(r.dt) ? "招满为止" : "没写截止日"];
+  const n = daysTo(r.dl);
+  return [n <= URGENT ? "hot" : "", n < 0 ? "已截止" : n === 0 ? "今天截止" : n === 1 ? "明天截止" : n <= 30 ? "还剩 " + n + " 天" : r.dl.slice(5) + " 截止"];
+}
+function card(r, full) {
+  const w = when(r), done = S.done[r.id], open = full || OPEN === r.id, wx = /mp\.weixin\.qq\.com/.test(r.u);
+  const flags = (r.f || []).map(x => x === "粤语" ? '<span class="flag">⚠️ 要粤语</span>' : x === "永居" ? '<span class="flag">⚠️ 要香港永居</span>' : "粤语加分");
+  const meta = [esc(r.ci), r.ty === "实习" ? "实习" : ""].concat(flags, isStale(r) ? ["🕰 " + r.at.slice(5) + " 的信息，先看还招不招"] : []).filter(Boolean).join(" · ");
+  let h = '<article class="card' + (done ? " done" : "") + (open ? " open" : "") + '" data-id="' + esc(r.id) + '"><div class="hd"><div class="co">' + (done ? "✓ " : "") + esc(r.co) + '</div><span class="when ' + w[0] + '">' + w[1] + '</span></div>' + title(r) + '<p class="meta">' + meta + "</p>";
+  if (open && r.note) h += '<p class="meta">' + esc(r.note) + "</p>";
+  if (done) return h + '<div class="act"><button data-a="undo">没投，撤销</button><button data-a="ask">准备笔试面试</button></div>' + askBox(r) + "</article>";
+  if (!open) return h + '<div class="act"><button data-a="open">展开</button></div></article>';
+  const url = /^https?:\/\//.test(r.u) ? r.u : "https://www.bing.com/search?q=" + encodeURIComponent(r.co + " 2027 校园招聘 官网");
+  h += '<div class="act"><a class="btn p" target="_blank" rel="noopener noreferrer" href="' + esc(url) + '">' + (!r.u ? "搜一下官网" : wx ? "看招聘公告" : "打开投递页") + '</a><button data-a="done">投好了</button></div><div class="act"><button data-a="ask" aria-expanded="' + (ASKING === r.id) + '">问 AI</button>' +
+    (r.dl ? '<button data-a="cal">截止前提醒我</button>' : "") + (S.skip[r.id] ? '<button data-a="unskip">恢复</button>' : '<button data-a="skip">不想投</button>') + (r.n2 ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc(r.n2) + '">看公告</a>' : "") + "</div>";
+  return h + askBox(r) + "</article>";
+}
+function title(r) {
+  const f = focus(r);
+  if (!f) return '<p class="ti">' + esc(r.ti) + "</p>";
+  return '<p class="ti"><b>对口的：</b>' + esc(f.hit.slice(0, 6).map(x => x.slice(0, 26)).join("、")) + (f.hit.length > 6 ? " 等 " + f.hit.length + " 个" : "") + '</p><details><summary>公告里一共列了 ' + f.n + " 项，点开看全部</summary><p>" + esc(r.ti) + "</p></details>";
+}
+const askBox = r => ASKING !== r.id ? "" : '<div class="ask"><span class="mute">点一个，问题就写好并复制了，粘到豆包、Kimi、ChatGPT 里就能用：</span><div>' + Object.keys(ASK).map(k => '<button data-a="ask-' + k + '">' + ASK[k][0] + "</button>").join("") + "</div></div>";
+const chip = (on, a, v, t) => '<button data-a="' + a + '" data-v="' + esc(v) + '" aria-pressed="' + !!on + '">' + esc(t || v) + "</button>";
+function form() {
+  return '<h2>想投什么方向<small>可以多选，3 到 6 个最合适</small></h2><button class="lnk" data-a="askdirs">不知道选什么？让 AI 帮你挑</button>' +
+    GROUPS.map(g => '<p class="grp">' + g[0] + '</p><div class="chips">' + g[1].map(n => chip(S.dirs.includes(n), "dir", n)).join("") + "</div>").join("") +
+    '<h2>想去哪里</h2><div class="chips">' + chip(S.hk, "hk", "香港") + CITIES.map(c => chip(S.cities.includes(c), "city", c)).join("") + "</div>" +
+    '<h2>会说粤语吗</h2><div class="chips">' + chip(S.yue, "yue", "1", "会，或者无所谓") + chip(!S.yue, "yue", "", "不会，别推要粤语的") + "</div>";
+}
+const okForm = () => S.dirs.length && (S.hk || S.cities.length);
+function vSetup() {
+  return '<h1>每天告诉你，<br>今天投哪几家。</h1><p>给一边在香港读商科、一边投香港和内地校招的人用。选三样东西就能开始，不用安装，也不用登录。</p>' + form() +
+    '<button class="p wide" data-a="start"' + (okForm() ? "" : " disabled style=opacity:.5") + ">看今天投哪几家</button>" + (okForm() ? "" : '<p class="mute">先选至少一个方向和一个地方。</p>');
+}
+function status() {
+  let h = "";
+  if (INFO.err) h += '<div class="note bad">' + esc(INFO.err) + ' <button class="lnk" data-a="retry">再试一次</button></div>';
+  else if (INFO.upd && dayNo(today()) - dayNo(INFO.upd) > 10) h += '<div class="note">大陆校招表从 ' + INFO.upd.slice(5) + " 起没再更新，投之前先看一眼还招不招。</div>";
+  if (!canSave) h += '<div class="note bad">这个浏览器不让保存记录（可能是无痕模式），关掉页面后「已投」会丢。</div>';
+  return h;
+}
+function vToday() {
+  const T = S.today, n = T.rows.length, k = T.rows.filter(r => S.done[r.id]).length, d = new Date();
+  let h = '<div class="top"><h1>' + (n && k === n ? "今天的投完了" : "今天投这 " + (n - k) + " 家") + '</h1><span class="mute">' + (d.getMonth() + 1) + "月" + d.getDate() + "日 周" + "日一二三四五六"[d.getDay()] + '</span></div><div class="bar"><i style="width:' + (n ? k / n * 100 : 0) + '%"></i></div>' + status();
+  for (const [key, name] of [["hk", "香港"], ["cn", "内地"]]) {
+    const rs = T.rows.filter(r => r.k === key);
+    if (key === "hk" ? !S.hk : !S.cities.length) continue;
+    h += "<h2>" + name + "<small>" + rs.length + " 家</small></h2>";
+    h += rs.length ? rs.map(r => card(r, !S.done[r.id])).join("") : '<div class="note">' + (INFO.err && key === "cn" ? "等校招表下载好才有。" : "没有对得上的岗位了。去「设置」多选几个方向" + (key === "cn" ? "或城市" : "") + "，会多出来一些。") + "</div>";
+  }
+  const soon = POOL.filter(r => r.dl && daysTo(r.dl) <= 7 && !gone(r));
+  if (POOL.some(r => !gone(r) && !T.rows.some(x => x.id === r.id))) h += '<button class="wide" data-a="more">还想投，再来几家</button>';
+  if (soon.length) h += '<h2>别错过截止日</h2><p>你的方向里，7 天内有 ' + soon.length + ' 个岗位截止。</p><button class="wide" data-a="calsoon">把这些截止日加进手机日历</button>';
+  return h;
+}
+function vAll() {
+  const q = Q.trim().toLowerCase(), rows = rank(POOL.filter(r => !gone(r) && (!WHERE || r.k === WHERE) && (!q || (r.co + r.ti + r.ci).toLowerCase().includes(q))));
+  return '<h1>全部岗位</h1><p class="mute">对得上你的方向和城市的，快截止的在前面。</p>' + status() + '<input type="search" id="q" placeholder="搜公司、岗位、城市" aria-label="搜索岗位" value="' + esc(Q) + '"><div class="chips" style="margin-top:10px">' +
+    chip(!WHERE, "where", "", "全部") + chip(WHERE === "hk", "where", "hk", "香港") + chip(WHERE === "cn", "where", "cn", "内地") + '</div><div id="rows">' + rowsHtml(rows) + "</div>";
+}
+const rowsHtml = rows => '<p class="mute">' + rows.length + " 个</p>" + (rows.length ? rows.slice(0, MORE).map(r => card(r)).join("") : '<div class="note">没有搜到。换个词试试，或者去「设置」多选几个方向。</div>') + (rows.length > MORE ? '<button class="wide" data-a="page">再看 40 个</button>' : "");
+function vDone() {
+  const ds = Object.values(S.done).sort((a, b) => a.d < b.d ? 1 : -1);
+  return "<h1>投了 " + ds.length + " 家</h1>" + (ds.length ? '<p class="mute">记录只在这台设备的这个浏览器里。</p>' + ds.map(x => '<div class="line" data-id="' + esc(x.id) + '"><div><b>' + esc(x.co) + '</b><br><span class="mute">' + x.d.slice(5) + " · " + esc(x.ti.slice(0, 40)) + '</span></div><button data-a="undo">撤销</button></div>').join("") +
+    '<button class="wide" style="margin-top:14px" data-a="export">复制成文字，存到备忘录</button>' : '<div class="note">还没有记录。在「今天」里投完一家，点「投好了」，就会记在这里，以后不再推它。</div>');
+}
+const num = (k, name) => '<div class="line"><span>' + name + '每天几家</span><span class="num"><button data-a="num" data-v="' + k + '-" aria-label="' + name + '少一家">−</button><b>' + S[k] + '</b><button data-a="num" data-v="' + k + '+" aria-label="' + name + '多一家">＋</button></span></div>';
+function vSet() {
+  const sk = Object.keys(S.skip).length;
+  return "<h1>设置</h1>" + form() + '<h2>每天推几家</h2><div class="card">' + num("nh", "香港") + num("nc", "内地") + "</div>" +
+    '<h2>要不要看实习</h2><div class="chips">' + chip(!S.intern, "intern", "", "只看校招") + chip(S.intern, "intern", "1", "实习也看") + "</div>" +
+    '<h2>提醒我来看</h2><p>往手机日历里加一条每天上午 10 点的提醒，不用装软件。不想要了就在日历里删掉。</p><button class="wide" data-a="caldaily">每天 10 点提醒我</button>' +
+    (sk ? '<h2>不想投的</h2><p>你划掉了 ' + sk + ' 个岗位。</p><button class="wide" data-a="clearskip">全部恢复</button>' : "") +
+    '<h2>几件要知道的事</h2><p class="mute">记录存在这台设备的浏览器里，没有服务器，换手机、清浏览器数据就没了；iPhone 的 Safari 超过 7 天没打开这个页面也可能清掉，投得多了记得去「已投」复制一份。</p><p class="mute">想要每天推送到微信、自动填资料、从学校邮件导入岗位，可以装<a href="https://github.com/cuizhuo2001/job-digest" target="_blank" rel="noopener">电脑版</a>。</p>';
+}
+function draw(top) {
+  $("#nav").hidden = !S.ready;
+  document.querySelectorAll("nav button").forEach(b => b.dataset.tab === TAB ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  $("#app").innerHTML = !S.ready ? vSetup() : BUSY && (TAB === "today" || TAB === "all") ? '<h1>正在找今天的岗位</h1><p>第一次要下载约 2MB 的校招表，一般几秒钟。</p>' : ({today: vToday, all: vAll, done: vDone, set: vSet})[TAB]();
+  $("#foot").innerHTML = "<p>香港岗位更新到 " + esc(D.hk_date) + (INFO.upd ? "，内地校招表更新到 " + INFO.upd : "") + '。内地岗位来自 <a href="https://github.com/HU-eun/campus-recruitment" target="_blank" rel="noopener">campus-recruitment</a>，由你的浏览器直接读取。所有信息以公司官网为准，这里不替你投递。</p>';
+  if (top) scrollTo(0, 0);
+}
+async function refresh(top) {
+  BUSY = true; draw(top);
+  await load(); plan();
+  BUSY = false; draw();
+}
+const rowOf = id => (S.today ? S.today.rows : []).concat(POOL || []).find(r => r.id === id);
+function redrawForm() { save(); draw(); }
+const toggle = (a, v) => a.includes(v) ? a.splice(a.indexOf(v), 1) : a.push(v);
+let dirty = false;
+const ACT = {
+  dir: v => { toggle(S.dirs, v); dirty = true; redrawForm(); }, city: v => { toggle(S.cities, v); dirty = true; redrawForm(); },
+  hk: () => { S.hk = !S.hk; dirty = true; redrawForm(); }, yue: v => { S.yue = !!v; dirty = true; redrawForm(); }, intern: v => { S.intern = !!v; dirty = true; redrawForm(); },
+  start: () => { S.ready = true; dirty = false; TAB = "today"; save(); refresh(true); },
+  retry: () => refresh(true),
+  num: v => { const k = v.slice(0, 2); S[k] = Math.min(10, Math.max(1, S[k] + (v[2] === "+" ? 1 : -1))); trim(k === "nh" ? "hk" : "cn", S[k]); if (POOL && !dirty) fill(); redrawForm(); },
+  more: () => { S.today.rows = S.today.rows.slice(); const nh = S.nh, nc = S.nc, c = k => S.today.rows.filter(r => r.k === k).length; S.nh = c("hk") + 2; S.nc = c("cn") + 2; fill(); S.nh = nh; S.nc = nc; save(); draw(); },
+  open: (v, r) => { OPEN = r.id; draw(); }, page: () => { MORE += 40; draw(); }, where: v => { WHERE = v; MORE = 40; draw(); },
+  done: (v, r) => { S.done[r.id] = {id: r.id, d: today(), co: r.co, ti: r.ti, u: r.u}; ASKING = null; save(); draw(); toast("记下了，以后不再推这个岗位"); },
+  undo: (v, r, id) => { delete S.done[id]; save(); draw(); },
+  skip: (v, r) => { S.skip[r.id] = today(); S.today.rows = S.today.rows.filter(x => x.id !== r.id); fill(); draw(); toast("划掉了，换了一家上来"); },
+  clearskip: () => { S.skip = {}; save(); draw(); toast("都恢复了"); },
+  ask: (v, r) => { ASKING = ASKING === r.id ? null : r.id; draw(); },
+  askdirs: () => ask(askDirs(), false),
+  cal: (v, r) => calendar([jobEvent(r)], "截止提醒"),
+  calsoon: () => calendar(POOL.filter(r => r.dl && daysTo(r.dl) <= 7 && !gone(r)).map(jobEvent), "7天内截止"),
+  caldaily: () => calendar([dailyEvent()], "每天看投递"),
+  export: async () => { const t = Object.values(S.done).map(x => x.d + "  " + x.co + "  " + x.ti.slice(0, 40)).join("\n"); (await copy(t)) ? toast("复制好了，去备忘录里粘贴") : sheetUI("<h1>长按下面的文字复制</h1><pre>" + esc(t) + "</pre>"); },
+  close: closeSheet};
+for (const k in ASK) ACT["ask-" + k] = (v, r) => ask(ASK[k][1](r), true);
+function trim(k, n) {       // 调小：先去掉排在后面、还没投的
+  if (!S.today) return;
+  let extra = S.today.rows.filter(r => r.k === k).length - n;
+  for (let i = S.today.rows.length - 1; i >= 0 && extra > 0; i--) { const r = S.today.rows[i]; if (r.k === k && !S.done[r.id]) { S.today.rows.splice(i, 1); extra--; } }
+}
+document.addEventListener("click", e => {
+  if (e.target.id === "sheet") return closeSheet();
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.tab) {
+    TAB = b.dataset.tab; OPEN = ASKING = null; MORE = 40;
+    if (dirty && okForm() && TAB !== "set") { dirty = false; return refresh(true); }
+    return draw(true);
+  }
+  const f = ACT[b.dataset.a], id = (b.closest("[data-id]") || {dataset: {}}).dataset.id;
+  if (f) f(b.dataset.v, id && rowOf(id), id);
+});
+document.addEventListener("input", e => {
+  if (e.target.id !== "q") return;
+  Q = e.target.value; MORE = 40; const p = e.target.selectionStart; draw(); const q = $("#q"); q.focus(); try { q.setSelectionRange(p, p); } catch (x) { /* 个别浏览器不支持 */ }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.ready && !BUSY && S.today && S.today.day !== today()) { FULL = null; refresh(true); } });   // 隔天再切回来：换成新一天的
+window.JD = {convert, wanted, autoTags, kw, S, ics, jobEvent, dailyEvent};      // 给测试用
+S.ready ? refresh() : draw();
+</script>
+</body>
+</html>
