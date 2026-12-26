@@ -1,12 +1,12 @@
 # 今日投递 · job-digest
 
-[![tests](https://github.com/cuizhuo2001/job-digest/actions/workflows/tests.yml/badge.svg)](https://github.com/cuizhuo2001/job-digest/actions/workflows/tests.yml)
+[![tests](https://github.com/zhhhh-c/job-digest/actions/workflows/tests.yml/badge.svg)](https://github.com/zhhhh-c/job-digest/actions/workflows/tests.yml)
 
 给**商科港硕**（香港 + 大陆校招一起投）的每日投递助手：每天从岗位池里挑出**今天该投的 N 家**推到手机（微信 / 飞书 / Telegram / 邮件）；电脑上有一个常驻的小状态栏，点开就是投递面板，帮你一家一家投完。
 
 秋招最累的往往不是投递本身，而是每天打开电脑先花半小时想今天投哪几家、哪家快截止了、简历放哪了、上次填的英文名怎么拼。这个工具就是来省掉这半小时的。
 
-> 📱 **不想装东西？** 直接打开 **[网页版](https://cuizhuo2001.github.io/job-digest/)**：手机、电脑都行，不用安装、不用登录，选好方向和城市就能看今天投哪几家。
+> 📱 **不想装东西？** 直接打开 **[网页版](https://zhhhh-c.github.io/job-digest/)**：手机、电脑都行，不用安装、不用登录，选好方向和城市就能看今天投哪几家。
 >
 > 🙋 **没写过代码，但想要完整版（每天推送到手机 + 桌面面板）？** 看 **[小白教程](docs/小白教程.md)**：里面有一段可以直接丢给 AI（Claude Code、Codex、Cursor 这类能操作电脑的）的 prompt，它会帮你装好；也有一步一步的手动教程。
 
@@ -66,7 +66,7 @@
 需要 Python 3.9+。每日简报只用标准库，面板只能在 Windows 上用。
 
 ```bash
-git clone https://github.com/cuizhuo2001/job-digest.git
+git clone https://github.com/zhhhh-c/job-digest.git
 cd job-digest
 copy config.example.json config.json
 copy profile.example.json profile.json
@@ -131,7 +131,7 @@ python tools/add_job.py --list                  # 看加过的；--remove <id> �
 
 ## 网页版（给不想装东西的人）
 
-**打开就能用：<https://cuizhuo2001.github.io/job-digest/>**
+**打开就能用：<https://zhhhh-c.github.io/job-digest/>**
 
 `docs/index.html` 是一个单文件网页，手机、电脑打开就能用，不用安装、不用登录：选方向和城市 → 每天给几家 → 打开投递页 → 点「投好了」。每个岗位都有「问 AI」，把写好的问题（适不适合我 / 改简历 / 求职信 / 准备面试）复制好，粘到豆包、Kimi、ChatGPT 网页版就能用；截止日可以加进手机日历。
 
