@@ -257,6 +257,7 @@ def moka(c, keywords, want=_any):
     return out
 
 
+LAST_FAILED = {}          # 同 watch_hk.LAST_FAILED
 SYSTEMS = dict(watch_hk.SYSTEMS, hotjob=hotjob, citics=citics, moka=moka)
 
 
@@ -338,6 +339,8 @@ def run(cfg, only=None, dry=False):
         for k, p in (("cn", out_cn), ("hk", out_hk)):
             pool.write_pool(p, rows[k] + watch_hk.kept_rows(old_by[k], all_names, queried, failed))
         watch_hk.record_status([c for c in companies if c["name"] not in skipped], failed)
+    LAST_FAILED.clear()
+    LAST_FAILED.update(failed)
     n = len(companies) - len(skipped)
     msg = "大陆关注公司 %d/%d 家查到 %d 个校招岗（大陆 %d · 香港 %d，新 %d）" % (
         n - len(fails), n, len(allrows), len(rows["cn"]), len(rows["hk"]), len(new))

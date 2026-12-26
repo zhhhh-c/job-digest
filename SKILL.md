@@ -35,7 +35,7 @@ description: 每日投递简报 + 投递面板 —— 从岗位池排出「今�
 python tools/pool.py                  # 看筛选排序结果（调规则用）
 python tools/push.py --dry            # 预览简报，不推
 python tools/push.py                  # 真推
-python tools/build_web.py             # 更新网页版 docs/index.html 里自带的香港岗位和方向关键词（改了 presets 要重跑）
+python tools/build_web.py             # 改了 presets 要重跑：更新网页版 docs/index.html 里的方向关键词（香港岗位每天由 GitHub 自动更新，推之前先 git pull --rebase）
 python tools/refresh.py --force       # 立刻刷新数据源（校招总表导入 + 香港 / 大陆关注公司查岗）
 python tools/watch_hk.py --only 花旗 --dry   # 只查一家关注公司，调试新加的公司用
 python tools/watch_cn.py --only 招商 --dry   # 大陆关注公司同理（--only 只重查这一家，别家的岗位原样保留）

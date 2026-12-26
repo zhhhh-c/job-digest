@@ -1,0 +1,72 @@
+# 每天去关注公司的招聘官网查一遍香港岗位，更新网页版（docs/index.html）并提交。
+# 只提交这一个文件。官网拦自动程序的公司不绕，沿用网页里上次的岗位；一家都没查成就报错，不动网页。
+name: web-hk
+
+on:
+  schedule:
+    - cron: "23 21 * * *"      # 香港时间每天 05:23（GitHub 忙的时候会晚一些）
+  workflow_dispatch:            # 也可以在 Actions 页面手动点「Run workflow」
+  push:                         # 改了名单、方向或脚本，马上更新一次
+    branches: [main]
+    paths: [".github/workflows/web-hk.yml", "tools/build_web.py", "tools/watch_*.py", "watchlist_*.json", "presets/**"]
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: web-hk
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: Asia/Hong_Kong
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pytest playwright
+      - run: python -m playwright install --with-deps chromium
+
+      - name: 查岗，更新网页
+        shell: bash
+        run: |
+          set -o pipefail
+          python tools/build_web.py --fetch | tee log.txt
+          { echo '```'; cat log.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          rm log.txt
+
+      - name: 检查网页没坏
+        run: python -m pytest -q tests/test_web.py
+
+      - name: 提交
+        id: commit
+        run: |
+          git diff --quiet -- docs/index.html && { echo "没有变化"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "自动更新网页版的香港岗位 $(date +%F)" -- docs/index.html
+          git pull --rebase
+          git push
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # 自动任务推上去的提交，GitHub 不一定会重新发布网页：没动静就主动请求一次，再等它发布好
+      - name: 发布
+        if: steps.commit.outputs.sha
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          latest() { gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.commit + " " + .status'; }
+          sleep 20
+          case "$(latest)" in "$SHA"*) echo "已经在发布了";; *) echo "主动请求发布"; gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds";; esac
+          for i in $(seq 1 20); do
+            s="$(latest)"; echo "$s"
+            [ "$s" = "$SHA built" ] && exit 0
+            sleep 10
+          done
+          echo "网页没有发布成功"; exit 1

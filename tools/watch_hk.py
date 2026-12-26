@@ -435,6 +435,9 @@ def csbhtml(c, keywords, want=is_hk):
 SYSTEMS = {"workday": workday, "oracle": oracle, "beisen": beisen, "sfsf": sfsf, "pageup": pageup, "csbhtml": csbhtml}
 
 
+LAST_FAILED = {}          # 最近一次 run() 没查成的公司 {名字: 原因}，没装 Playwright 跳过的也算；build_web.py 用
+
+
 class Skip(Exception):
     """可选功能没装（比如查 Moka 要的 Playwright）：这家公司静悄悄跳过，不算失败、不天天报错。"""
 
@@ -520,6 +523,8 @@ def run(cfg, only=None, dry=False):
     else:
         pool.write_pool(out_path, rows)
         record_status([c for c in companies if c["name"] not in skipped], failed)
+    LAST_FAILED.clear()
+    LAST_FAILED.update(failed)
     n = len(companies) - len(skipped)
     msg = "香港关注公司 %d/%d 家查到 %d 个香港校招/实习岗（新 %d）" % (
         n - len(fails), n, len(rows) - len(kept), len(new))

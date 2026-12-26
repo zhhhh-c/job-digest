@@ -43,6 +43,64 @@ def test_hk_rows(proj, cfg):
     os.remove(os.path.join(proj, "data/hk_watch.csv"))
 
 
+def _w(rid, co, title, **k):
+    """网页里的一条香港岗位。"""
+    return dict({"id": rid, "co": co, "ti": title, "ci": "香港", "dl": "", "dt": "", "u": "https://x.example/" + rid, "ty": "校招",
+                 "ind": "", "tags": ["管培"], "at": days(-3), "sc": 60, "note": "", "f": [], "j": 1}, **k)
+
+
+def test_unseen_company_keeps_its_jobs(proj, cfg):
+    """这次没查成的公司：岗位沿用、日期停在上次；过期的、太久没确认的不要；查成了的公司，下架的就撤掉。"""
+    import build_web
+    old = [_w("w-a", "被拦的", "Graduate A", f=["粤语"]), _w("w-b", "被拦的", "Graduate B", dl=days(-1)), _w("w-c", "被拦的", "Graduate C", at=days(-61)),
+           _w("w-d", "查成的", "Graduate D"), _w("w-e", "查成的", "Graduate E")]
+    write_rows(proj, "data/hk_watch.csv", [dict(row("w-e", "查成的", "Graduate E", url="https://x.example/w-e"), watch="查成的")])
+    write_rows(proj, "data/cn_watch_hk.csv", [])
+    rows, newest = build_web.hk_rows(old=old, unseen={"被拦的"})
+    got = {r["id"]: r for r in rows if r["id"].startswith("w-")}
+    assert set(got) == {"w-a", "w-e"} and newest == days(0)
+    assert got["w-a"]["at"] == days(-3) and got["w-a"]["f"] == ["粤语"] and got["w-e"]["at"] == days(0) and got["w-e"]["j"] == 1
+    # 本机沿用的旧岗位：日期只算到这家开始查不到那天
+    write_json(proj, "data/watch_status.json", {"查成的": {"since": days(-5), "last": days(0)}})
+    rows, _ = build_web.hk_rows(old=[], unseen=set())
+    assert [r["at"] for r in rows if r["id"] == "w-e"] == [days(-5)]
+
+
+def test_hand_list_keeps_date(proj, cfg):
+    """人工名单的岗位哪天又查到过，之后那家查不到了，日期不会退回去。"""
+    import build_web
+    rows, _ = build_web.hk_rows(old=[_w("hkc-002", "BDO 香港", "x", at=days(-2))], unseen=set())
+    assert [r["at"] for r in rows if r["id"] == "hkc-002"] == [days(-2)]
+
+
+def test_read_jds_only_once(proj, cfg, monkeypatch):
+    import build_web
+    import jd_flags
+    asked = []
+    monkeypatch.setattr(jd_flags, "jd_text", lambda u: asked.append(u) or ("Fluent Cantonese is required." if "new" in u else ""))
+    rows = [_w("w-read", "甲", "a"), _w("w-new", "甲", "b", j=""), _w("w-bad", "甲", "c", j=""), _w("w-wait", "甲", "d", j=days(-1)), _w("w-again", "甲", "e", j=days(-3)),
+            _w("w-wall", "被拦的", "f", j="")]
+    assert build_web.read_jds(rows, {"被拦的"}) == (1, 3)
+    assert sorted(asked) == ["https://x.example/w-again", "https://x.example/w-bad", "https://x.example/w-new"]
+    assert [(r["f"], r["j"]) for r in rows] == [([], 1), (["粤语"], 1), ([], days(0)), ([], days(-1)), ([], days(0)), ([], "")]
+
+
+def test_fetch(proj, cfg, monkeypatch):
+    """--fetch：没查成的公司报上来；一家都没查成就停下，不动网页。"""
+    import build_web
+    import watch_hk
+    import watch_cn
+    page = open(build_web.PAGE, encoding="utf-8").read()
+    fake = {k: lambda c, kw, want=None: [] for k in list(watch_hk.SYSTEMS) + ["hotjob", "citics"]}
+    monkeypatch.setattr(watch_hk, "systems", lambda: fake)
+    monkeypatch.setattr(watch_cn, "SYSTEMS", {})
+    assert build_web.fetch() == build_web._names("watchlist_cn.json")
+    monkeypatch.setattr(watch_hk, "systems", lambda: {})
+    with pytest.raises(SystemExit):
+        build_web.fetch()
+    assert open(build_web.PAGE, encoding="utf-8").read() == page
+
+
 def _py_ids(cfg, proj, jobs):
     """电脑版筛出来的（公司 + 标题）。"""
     import pool
