@@ -35,7 +35,7 @@ description: 每日投递简报 + 投递面板 —— 从岗位池排出「今�
 python tools/pool.py                  # 看筛选排序结果（调规则用）
 python tools/push.py --dry            # 预览简报，不推
 python tools/push.py                  # 真推
-python tools/refresh.py --force       # 立刻刷新数据源（大陆岗位库导入 + 香港关注公司查岗）
+python tools/refresh.py --force       # 立刻刷新数据源（校招总表导入 + 香港 / 大陆关注公司查岗）
 python tools/watch_hk.py --only 花旗 --dry   # 只查一家关注公司，调试新加的公司用
 python tools/watch_cn.py --only 招商 --dry   # 大陆关注公司同理（--only 只重查这一家，别家的岗位原样保留）
 python tools/jd_flags.py --show       # 香港岗位里哪些 JD 写了要粤语 / 要香港永居
@@ -56,7 +56,7 @@ pythonw tools/apply_popup.py          # 起状态栏 + 面板；--nudge = 已经
 - **Telegram 报 URLError / 10060**：多半是网络不通，在 `secrets.json` 配 `telegram_proxy`。
 - **飞书报 19021**：签名不对或本机时间偏差超过 1 小时；报 19024：关键词不匹配（关键词填「投递」）。
 - **面板起不来**：同一时间只能开一个面板。先看有没有残留的 python / pythonw 进程在跑 `apply_popup.py`。
-- **池子太旧**：看 `push.log` 里 `↻` 开头的刷新记录；大陆岗位库的数据日期在 `data/cn_import.csv.date`，上游不更新就只能等或手动补录。
+- **池子太旧**：看 `push.log` 里 `↻` 开头的刷新记录；校招总表的数据日期在 `data/campus_cn.csv.date`（正常每两三天更新），上游不更新就只能等或手动补录。
 - **用户要改个人资料 / 想导入简历**：让他在面板「我的资料」里点「编辑」或「导入简历」；要直接改文件的话，格式见 `templates/填表速查卡.example.md`（`## N 部分名` + `| 字段 | 中文 | English | 备注 |`，教育/工作每段一个 `### 第 N 段`），改完面板 5 分钟内会自己刷新。备注里的 `[AI翻译待核对:en]` 是待核对标记。
 - **用户贴了一个岗位链接说「加进去」**：先打开链接确认公司、岗位名、截止日、工作地，再用 `add_job.py` 加；链接要是具体岗位页。
 - **用户问某个香港岗要不要粤语 / 永居**：先看 `python tools/jd_flags.py --show`；没标的不代表不要求（可能是 JD 没读到），打开 JD 原文确认。不会粤语的用户可以在面板「设置」勾「要粤语的岗位不推」（config 里是 `skip_need_cantonese`，永居是 `skip_need_hkpr`）。

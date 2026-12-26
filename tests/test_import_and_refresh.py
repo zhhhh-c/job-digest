@@ -1,7 +1,10 @@
 """导入岗位清单（AI 回的 JSON）→ 分池、查重、存进去；刷新数据源的锁。"""
 import os
+import json
 import time
 import datetime
+
+import pytest
 
 from conftest import days, row, write_rows
 
@@ -55,3 +58,52 @@ def test_due_any_only_enabled_sources(proj, cfg):
     assert refresh.due_any(cfg) is False                  # 测试配置里全关了
     c = dict(cfg, sources=dict(cfg["sources"], hk_watch={"enabled": True}))
     assert refresh.due_any(c) is True                     # 开了、又从没刷过
+
+
+def _cr(**kw):
+    r = {"公司名称": "甲银行", "行业大类": ["金融业"], "企业性质": ["外企"], "工作地点": ["深圳"], "官方公告": "https://mp.weixin.qq.com/s/abc",
+         "更新时间": days(-5).replace("-", "/"), "招聘岗位": "管理培训生", "截止时间": "招满为止", "是否需要笔试": ["含免笔试"],
+         "投递方式": "https://x.example/apply", "备注/提示": "", "招聘对象": ["2026届", "2027届"], "批次": ["秋招"], "工作地点文本": ""}
+    return dict(r, **kw)
+
+
+def test_campus_convert(proj, cfg):
+    import import_campus
+    blank = {k: "" for k in _cr()}
+    out = import_campus.convert([
+        dict(blank, 公司名称="筛选前必看-点这里", 招聘岗位="筛选前必看-点这里"), blank,
+        _cr(),
+        _cr(更新时间=days(-40).replace("-", ".")),                                       # 同一个岗位的旧登记：只留新的
+        _cr(公司名称="乙", 投递方式="文中扫码投递简历", 截止时间=days(9).replace("-", "/")),
+        _cr(公司名称="丙", 工作地点=["香港", "深圳"]),
+        _cr(公司名称="丁", 工作地点=["北京", "上海", "深圳", "香港"]),
+        _cr(公司名称="戊", 批次=["暑期实习", "实习"]),
+        _cr(公司名称="过期", 截止时间=days(-1).replace("-", "/")),
+        _cr(公司名称="太旧", 更新时间=days(-200).replace("-", "/")),
+        _cr(公司名称="别的届", 招聘对象=["2028届"]),
+    ], cfg)
+    cn = {r["company"]: r for r in out["cn"]}
+    assert set(cn) == {"甲银行", "乙", "丁", "戊"} and len(out["cn"]) == 4
+    assert [r["company"] for r in out["hk"]] == ["丙"]                                    # 城市一长串的不算香港岗
+    assert cn["甲银行"]["first_seen"] == days(-5) and cn["甲银行"]["apply_url"] == "https://x.example/apply"
+    assert cn["甲银行"]["type"] == "校招" and cn["戊"]["type"] == "实习"
+    assert cn["乙"]["deadline"] == days(9)
+    assert cn["乙"]["apply_url"] == "https://mp.weixin.qq.com/s/abc" and "文中扫码" in cn["乙"]["reasons"]   # 没网址就给公告
+
+
+def test_campus_run_and_pool(proj, cfg):
+    """导入后自动进池子（config 里没写这个文件也行），排在旧岗位库前面；格式变了就不覆盖上次的。"""
+    import pool
+    import import_campus
+    p = os.path.join(proj, "jobs_test.json")
+    json.dump([_cr(), _cr(公司名称="丙", 工作地点=["香港"])], open(p, "w", encoding="utf-8"), ensure_ascii=False)
+    import_campus.run(cfg, p)
+    c = pool.load_config()
+    names = [os.path.basename(x) for x in c["pool_path"]]
+    assert names.index("campus_cn.csv") == names.index("cn_watch.csv") + 1 and "campus_hk.csv" in "".join(c["pool_path_hk"])
+    d = pool.select(c)
+    assert "甲银行" in [r["company"] for r in d["cn"]["alive_rows"]] and "丙" in [r["company"] for r in d["hk"]["alive_rows"]]
+    json.dump([{"name": "x"}], open(p, "w", encoding="utf-8"))
+    with pytest.raises(RuntimeError, match="格式变了"):
+        import_campus.run(cfg, p)
+    assert len(pool.load_pool(os.path.join(proj, "data/campus_cn.csv"))) == 1

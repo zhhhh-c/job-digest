@@ -14,7 +14,7 @@ jobs:
         os: [windows-latest, macos-latest, ubuntu-latest]
         python: ["3.12"]
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04       # 固定这个：ubuntu-latest 升到 26.04 之后没有 3.9 了
             python: "3.9"          # README 写的最低版本
     runs-on: ${{ matrix.os }}
     steps:

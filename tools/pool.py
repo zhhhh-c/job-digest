@@ -15,6 +15,7 @@ import os
 import re
 import csv
 import json
+import functools
 import datetime
 
 import jdlib
@@ -25,8 +26,8 @@ ROOT = jdlib.ROOT
 
 # 后来加的数据来源生成的文件：config.json 里没列也照样读——老用户 git pull 之后不用改配置就能用上。
 # (文件, 插在最前 / 放最后)。前面的优先：官网直查的直链排在岗位库前面。想完全按 config 来就设 "auto_pool_files": false
-AUTO_FILES = {"pool_path": [("data/cn_watch.csv", True), ("data/school_cn.csv", False)],
-              "pool_path_hk": [("data/cn_watch_hk.csv", False), ("data/school_hk.csv", False)]}
+AUTO_FILES = {"pool_path": [("data/cn_watch.csv", True), ("data/campus_cn.csv", True), ("data/school_cn.csv", False)],
+              "pool_path_hk": [("data/cn_watch_hk.csv", False), ("data/campus_hk.csv", False), ("data/school_hk.csv", False)]}
 
 
 def load_config(path=None):
@@ -46,11 +47,18 @@ def load_config(path=None):
         if cfg.get(k):
             cfg[k] = [jdlib.resolve(x) for x in pool_files(cfg[k])]
             if cfg.get("auto_pool_files", True):
-                have = set(os.path.normcase(x) for x in cfg[k])
+                at = 0                                    # 「插在最前」的几个之间按 AUTO_FILES 里的先后排
                 for f, first in AUTO_FILES[k]:
                     p = jdlib.resolve(f)
-                    if os.path.exists(p) and os.path.normcase(p) not in have:
-                        cfg[k].insert(0, p) if first else cfg[k].append(p)
+                    have = [os.path.normcase(x) for x in cfg[k]]
+                    if os.path.normcase(p) in have:
+                        at = have.index(os.path.normcase(p)) + 1 if first else at
+                    elif os.path.exists(p):
+                        if first:
+                            cfg[k].insert(at, p)
+                            at += 1
+                        else:
+                            cfg[k].append(p)
     if cfg.get("out_md"):
         cfg["out_md"] = jdlib.resolve(cfg["out_md"])
     st = jdlib.load_state()
@@ -112,9 +120,9 @@ def _file_date(p):
 
 
 def info_date(r):
-    """这条岗位的信息是哪天的。手动补录 / 学校邮件：录进来那天；其余看它那份文件的日期
+    """这条岗位的信息是哪天的。手动补录 / 学校邮件：录进来那天；校招总表：表里写的更新日期；其余看它那份文件的日期
     （关注公司每天重查，所以一直是新的；岗位库停更了，这里就停在那天）。"""
-    if str(r.get("id", "")).startswith(("m-", "s-")):
+    if str(r.get("id", "")).startswith(("m-", "s-", "cr-")):
         d = parse_date(r.get("first_seen"))
         if d:
             return d
@@ -178,20 +186,18 @@ def norm_title(t):
 def kw_hit(text, kws):
     """中文按子串；英文不分大小写、按单词开头匹配（Trader 也能命中 Traders），
     3 个字母以内的英文按整词匹配（HR 不会命中 three，PR 不会命中 Programme）。"""
-    t = text or ""
-    tl = t.lower()
-    for k in kws or ():
-        k = (k or "").strip()
-        if not k:
-            continue
-        if k.isascii():
-            kl = re.escape(k.lower())
-            pat = r"(?<![a-z0-9])" + kl + (r"(?![a-z0-9])" if len(k) <= 3 else "")
-            if re.search(pat, tl):
-                return True
-        elif k in t:
-            return True
-    return False
+    if not text or not kws:
+        return False
+    en, zh = _kw_compile(tuple(kws))
+    return bool(any(k in text for k in zh) or (en and en.search(text.lower())))
+
+
+@functools.lru_cache(maxsize=2048)
+def _kw_compile(kws):
+    """一组关键词 → (英文的合成一条正则, 中文的列表)。几千个岗位 × 二十几个方向，逐个词现编译太慢。"""
+    ks = [k.strip() for k in kws if k and k.strip()]
+    en = [re.escape(k.lower()) + (r"(?![a-z0-9])" if len(k) <= 3 else "") for k in ks if k.isascii()]
+    return (re.compile(r"(?<![a-z0-9])(?:%s)" % "|".join(en)) if en else None), [k for k in ks if not k.isascii()]
 
 
 def row_tags(r):
@@ -255,6 +261,30 @@ def dir_match(r, d, tags):
             or kw_hit(co, d.get("company")))
 
 
+def split_jobs(title):
+    """一条公告列了一串岗位（3 个以上）→ 拆成一个个；只写了一两个岗位的返回 []。"""
+    title = re.split(r"专业不限|不限专业", title or "")[0]          # 后面跟的是一串专业名，不是岗位
+    seg = [x.strip() for x in re.split(r"[、，,；;\n]+", title) if x.strip()]
+    if len(seg) < 3:                                    # 「商务类 运营类 供应链类」这种用空格隔开的
+        seg = title.split()
+        if len(seg) < 3 or not all(re.search(r"[一-鿿]", x) for x in seg):
+            return []
+    return seg
+
+
+def rescue_dirs(r, excl, dirs, presets):
+    """标题里有排除词，但这是一条列了好几个岗位的公告：只去掉命中排除词的那几个岗位，剩下的还对口就算对口。
+    不然「财务岗、风控岗、前端开发工程师」会因为最后一个，把前两个一起丢了。"""
+    left = [x for x in split_jobs(r.get("title")) if not kw_hit(x, excl)]
+    if not left:
+        return []
+    q = dict(r, title="、".join(left))
+    tags = set(x for x in auto_tags(q, presets).split(";") if x)
+    if not tags - {"金融"}:                              # 只剩「公司是金融行业」，剩下的岗位本身对不上任何方向
+        return []
+    return [d["name"] for d in dirs if dir_match(q, d, tags)]
+
+
 # ───────────────────────── 筛选与排序 ─────────────────────────
 
 DROP_KEYS = ("已投", "死链", "屏蔽", "岗位类型", "行业/公司排除", "标题排除", "城市不符", "粤语/永居", "方向不符",
@@ -294,6 +324,7 @@ def _filter_rows(rows, cfg, now, cities, excl, quota, dirs, excl_type=(), url_de
 
     drop = dict.fromkeys(DROP_KEYS, 0)
     alive = []
+    presets = all_presets(cfg) if excl and dirs else []
     # 方向没对上、但 lookahead 天内截止的：不进今日名单，但在简报里提一句，别被悄悄筛掉
     # （香港池全看；大陆池只看官网直查 / 学校推荐的，岗位库几千条全列就成噪音了）
     nodir, nodir_seen = [], set()
@@ -319,12 +350,14 @@ def _filter_rows(rows, cfg, now, cities, excl, quota, dirs, excl_type=(), url_de
             if kw_hit(r.get("industry"), ex_ind) or kw_hit(r.get("company"), ex_co):
                 drop["行业/公司排除"] += 1
                 continue
-            # 大陆池常见「一条公告列一串岗位类别」，总排除词容易误杀；方向可设 ignore_global_exclude 绕开它
-            gex = kw_hit(title, excl)
-            if gex and not any(d.get("ignore_global_exclude") for d in dirs):
+            # 大陆池常见「一条公告列一串岗位类别」，总排除词容易误杀：逐个岗位判断（rescue_dirs）；
+            # 方向也可以设 ignore_global_exclude 整个绕开它
+            gex, in_city = kw_hit(title, excl), any(c in (r.get("city") or "") for c in cities)
+            saved = rescue_dirs(r, excl, dirs, presets) if gex and in_city and dirs else []
+            if gex and not saved and not any(d.get("ignore_global_exclude") for d in dirs):
                 drop["标题排除"] += 1
                 continue
-            if not any(c in (r.get("city") or "") for c in cities):
+            if not in_city:
                 drop["城市不符"] += 1
                 continue
             # JD 里写了要粤语 / 要香港永居，而设置里勾了「这种不推」
@@ -334,7 +367,7 @@ def _filter_rows(rows, cfg, now, cities, excl, quota, dirs, excl_type=(), url_de
             if dirs:
                 tags = row_tags(r)
                 hit = [d["name"] for d in dirs
-                       if (not gex or d.get("ignore_global_exclude")) and dir_match(r, d, tags)]
+                       if d["name"] in saved or ((not gex or d.get("ignore_global_exclude")) and dir_match(r, d, tags))]
                 if not hit and not gex and rid.startswith("s-") and not cfg.get("school_follow_directions"):
                     hit = ["学校推荐"]          # 学校就业中心推荐的校招岗不看方向；类型/标题/城市照常筛
                 if not hit:

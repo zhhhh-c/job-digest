@@ -18,7 +18,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOL_MODULES = {f[:-3] for f in os.listdir(os.path.join(REPO, "tools")) if f.endswith(".py")}
 RESET = ["state.json", "secrets.json", "history.jsonl", "config.json.bak", "popup_today.json", "push.log",
          "data/jd_flags.json", "data/manual_hk.csv", "data/manual_cn.csv", "data/school_hk.csv", "data/school_cn.csv",
-         "data/hk_watch.csv", "data/cn_watch.csv", "data/cn_watch_hk.csv", "data/test_hk.csv", "data/.refreshing", "data/watch_status.json"]
+         "data/hk_watch.csv", "data/cn_watch.csv", "data/cn_watch_hk.csv", "data/test_hk.csv", "data/.refreshing", "data/watch_status.json",
+         "data/campus_cn.csv", "data/campus_hk.csv", "data/campus_cn.csv.date", "data/campus_hk.csv.date"]
 
 
 @pytest.fixture(scope="session")
@@ -74,7 +75,7 @@ def cfg(proj, monkeypatch):
     c = json.load(open(os.path.join(proj, "config.example.json"), encoding="utf-8"))
     c["pool_path"] = ["data/manual_cn.csv", "data/school_cn.csv", "data/cn_watch.csv"]
     c["pool_path_hk"] = ["data/test_hk.csv", "data/manual_hk.csv", "data/school_hk.csv", "data/hk_watch.csv"]
-    c["sources"] = {k: {"enabled": False} for k in ("cn_import", "hk_watch", "cn_watch", "mail_import")}
+    c["sources"] = {k: {"enabled": False} for k in ("campus_import", "cn_import", "hk_watch", "cn_watch", "mail_import")}
     c["notify"] = {"channels": ["console"]}
     c["directions"] = ["管培", "审计税务"]
     write_json(proj, "config.json", c)

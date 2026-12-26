@@ -158,3 +158,18 @@ def test_write_waits_for_locked_file(proj, monkeypatch):
     monkeypatch.setattr(jdlib.time, "sleep", lambda s: None)
     jdlib.replace_file("a", "b")
     assert len(n) == 3
+
+
+def test_exclude_word_only_kills_its_own_job(proj, cfg):
+    """一条公告列了好几个岗位：排除词只去掉它自己那个，剩下的还对口就留着。"""
+    import pool
+    write_rows(proj, "data/manual_cn.csv", [
+        row("c-1", "甲", "管培生、财务岗、前端开发工程师", city="深圳"),
+        row("c-2", "乙", "管培生（前端开发工程师方向）", city="深圳"),                      # 就一个岗位：照旧排除
+        row("c-3", "丙", "后端开发工程师、算法工程师、机械工程师", city="深圳"),              # 剩下的不对口
+        row("c-4", "丁银行", "后端开发工程师、算法工程师、机械工程师", city="深圳", tags="管培;金融"),
+        row("c-5", "戊", "前端开发工程师 管培生 财务岗", city="深圳"),                       # 空格隔开的也算
+        row("c-6", "己", "管培生、财务岗、前端开发工程师", city="兰州")])
+    d = pool.select(pool.load_config())["cn"]
+    assert sorted(r["company"] for r in d["alive_rows"]) == ["戊", "甲"]
+    assert d["drop"]["标题排除"] == 4

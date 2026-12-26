@@ -4,7 +4,8 @@
 job-digest · 刷新岗位池
 
 按 config.json 的 sources 跑数据源：
-    cn_import   大陆岗位库导入（import_cn.py）
+    campus_import 校招总表导入（import_campus.py，每两三天更新）
+    cn_import   大陆岗位库导入（import_cn.py，上游 2026-09-23 起停更）
     hk_watch    香港关注公司查岗（watch_hk.py）
 每个源的输出文件超过 refresh_hours 小时才重跑。push.py 每次推送前会自动调用；
 某个源失败只记日志、在简报里提一句，不影响用旧数据照常推送。
@@ -22,11 +23,12 @@ sys.path.insert(0, HERE)
 import jdlib  # noqa: E402
 import pool  # noqa: E402
 import import_cn  # noqa: E402
+import import_campus  # noqa: E402
 import watch_hk  # noqa: E402
 import watch_cn  # noqa: E402
 import import_mail  # noqa: E402
 
-SOURCES = (("cn_import", "大陆岗位库", import_cn), ("hk_watch", "香港关注公司", watch_hk),
+SOURCES = (("campus_import", "校招总表", import_campus), ("cn_import", "大陆岗位库", import_cn), ("hk_watch", "香港关注公司", watch_hk),
            ("cn_watch", "大陆关注公司", watch_cn), ("mail_import", "学校邮件", import_mail))
 
 
@@ -34,8 +36,8 @@ def due(path, hours):
     return not os.path.exists(path) or time.time() - os.path.getmtime(path) > hours * 3600
 
 
-# config.json 里没写的来源：这两个默认开（老用户更新代码后自动生效）；学校邮件要 Outlook，得自己开
-DEFAULT_ON = ("hk_watch", "cn_watch")
+# config.json 里没写的来源：这几个默认开（老用户更新代码后自动生效）；学校邮件要 Outlook，得自己开
+DEFAULT_ON = ("campus_import", "hk_watch", "cn_watch")
 
 
 LOCK_FILE = "data/.refreshing"

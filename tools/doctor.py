@@ -107,9 +107,9 @@ def main():
                 "打开经典版 Outlook、登着学校邮箱，面板 10 分钟内会自动导；不用这个功能就在面板「设置」里关掉")
             continue
         old = (datetime.date.today() - pool._file_date(p)).days
-        if key == "cn_import" and h < 48 and old >= 30:       # 下载是正常的，可下到的一直是同一份
+        if key in ("cn_import", "campus_import") and h < 48 and old >= 30:       # 下载是正常的，可下到的一直是同一份
             say(None, label, "每天都在下载，但上游 %d 天没更新了（停在 %s）" % (old, pool._file_date(p).isoformat()),
-                "岗位库是别人维护的，催不了；它的岗位会标 🕰 往后排，大陆岗主要靠「关注公司」和自己导入")
+                "岗位库是别人维护的，催不了；它的岗位会标 🕰 往后排，大陆岗主要看别的来源（校招总表、关注公司、自己导入）")
             continue
         say(h < 48, label, "%.0f 小时前刷新" % h, "python tools/refresh.py --force；还不行就看 push.log 里的报错")
 
